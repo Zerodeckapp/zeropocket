@@ -16,7 +16,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #no{position:absolute;inset:0;display:none;place-items:center;color:#cfe;font:17px system-ui,sans-serif;text-align:center;padding:30px}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;touch-action:manipulation;cursor:pointer}button:focus-visible{outline:2px solid #9dffe9;outline-offset:2px}
 .round{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#ffffff14;border:1px solid #ffffff1f}.round svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#open{position:absolute;right:calc(18px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));transition:opacity .6s}.quiet #open{opacity:.16}.nap #open{opacity:0}.shopping #open{opacity:0;pointer-events:none}
+#open{position:absolute;right:calc(18px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));transition:opacity .2s}.quiet #open,.nap #open,.shopping #open,.quiet #full,.nap #full,.shopping #full{opacity:0;pointer-events:none;transition:opacity .8s}.quiet #open:focus-visible{opacity:1}
+#full{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));height:40px;padding:0 18px;border-radius:20px;display:none;align-items:center;white-space:nowrap;color:inherit;text-decoration:none;background:#ffffff14;border:1px solid #ffffff1f;transition:opacity .2s}
+.framed #open{right:auto;left:calc(18px + env(safe-area-inset-left))}.framed #full{display:flex}
 #closet{position:absolute;left:0;right:0;bottom:0;height:52%;display:flex;flex-direction:column;background:#0b1518f2;border-radius:26px 26px 0 0;box-shadow:0 -1px 0 #ffffff1c,0 -20px 60px #0009;transform:translateY(105%);visibility:hidden;transition:transform .42s cubic-bezier(.2,.8,.2,1),visibility 0s .42s}
 .shopping #closet{transform:none;visibility:visible;transition:transform .42s cubic-bezier(.2,.8,.2,1)}
 #top{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:8px;padding:12px 16px 10px;flex:none}#top h1{margin:0;font-size:20px;font-weight:650;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -29,13 +31,14 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;to
 @media(prefers-reduced-motion:reduce){#closet,body,#open{transition:none!important}}
 </style></head><body>
 <canvas id="view" aria-label="Zero, a small round robot"></canvas><button id="open" class="round" aria-label="Closet"><svg viewBox="0 0 24 24"><path d="M9.6 6.4a2.4 2.4 0 1 1 3.5 2.1c-.7.4-1.1.8-1.1 1.6v.5"/><path d="M12 10.6 2.9 16.4c-1.2.8-.7 2.6.7 2.6h16.8c1.4 0 1.9-1.8.7-2.6z"/></svg></button>
-<div id="night"></div><div id="fps" hidden></div>
+<a id="full" href="https://zerodeckapp.github.io/zeropocket/" target="_blank" rel="noopener">Full screen</a><div id="night"></div><div id="fps" hidden></div>
 <section id="closet" aria-label="Closet"><div id="top"><button id="dice" class="round" aria-label="Surprise me"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01" stroke-width="2.6"/></svg></button><h1 id="name">Zero</h1><button id="shut" class="round" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="all"></div></section><div id="no">Zero couldn't load. Check the internet connection and open this again.</div>
 <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
 const T=window.THREE, $=i=>document.getElementById(i);
 if(!T){$('no').style.display='grid'}else{
+if(self!==top)document.body.classList.add('framed');   // inside another page, whose own button sits bottom right
 // ---------- small helpers
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), mix=(a,b,k)=>a+(b-a)*k, ease=(r,dt)=>1-Math.exp(-r*dt), rnd=(a,b)=>a+Math.random()*(b-a), soft=x=>{x=clamp(x,0,1);return x*x*(3-2*x)}, V=(x,y,z)=>new T.Vector3(x,y,z), U=1/86;
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -170,7 +173,7 @@ function drawFace(m,shut){const key=m+(shut?'-':'');let t=faces.get(key);if(t)re
   t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=4;faces.set(key,t);gl.initTexture(t);return t}
 for(const m of ['open','oh','happy','dizzy','sleep']){drawFace(m);if(m==='open'||m==='oh')drawFace(m,true)}   // all at the start, so that nothing waits for them later
 // ---------- what he does by himself
-const wake=()=>{document.body.classList.remove('quiet','nap');if(asleep()){S.act=null;for(const b of bits)b.t=Math.max(b.t,b.life*.8);feel('oh',.7);squeeze(2.2);S.next=2.5}S.quiet=0}, begin=(a)=>{S.act=a;S.actT=0;S.goal=null};
+let shown=-9999; const wake=()=>{if(document.body.classList.contains('quiet'))shown=performance.now();document.body.classList.remove('quiet','nap');if(asleep()){S.act=null;for(const b of bits)b.t=Math.max(b.t,b.life*.8);feel('oh',.7);squeeze(2.2);S.next=2.5}S.quiet=0}, begin=(a)=>{S.act=a;S.actT=0;S.goal=null};
 const late=()=>{const h=new Date().getHours();return h>=22||h<7};
 function idle(){const r=Math.random(), room=Math.max(0,halfW-1.45);
   if(S.quiet>(late()?45:150)&&!shopping){begin('nap');document.body.classList.add('nap');return}
@@ -260,7 +263,8 @@ async function put(id,quick){const s=list.find(s=>s.id===id);if(!s)return;wish=i
   if(quick){dress(k);return}for(const t of k?[k.front,k.rear,k.face,k.light]:[])t&&gl.initTexture(t);S.quiet=0;if(S.mode==='stand'&&!calm){S.change=()=>{dress(k);if(s.torn)S.jolt=clock+.45};begin('spin')}else{squeeze(-3);dress(k);feel('happy',1.4)}}
 const shop=on=>{shopping=on;document.body.classList.toggle('shopping',on);wake();S.goal=null;$('closet').inert=!on;if(on){const b=document.querySelector('.one[aria-pressed=true]');b&&b.scrollIntoView({block:'center'});$('shut').focus({preventScroll:true})}else $('open').focus({preventScroll:true})};
 let hold=0,held=false;$('open').onpointerdown=()=>{held=false;hold=setTimeout(()=>{held=true;run.low=999;const f=$('fps');f.textContent='';f.hidden=!f.hidden},700)};for(const k of ['pointerup','pointercancel','pointerleave'])$('open').addEventListener(k,()=>clearTimeout(hold));   // held down: how many pictures a second
-$('open').onclick=()=>{if(held){held=false;return}shop(true)};$('shut').onclick=()=>shop(false);$('dice').onclick=()=>{const o=list.filter(s=>s.id!==wish);if(o.length){put(o[Math.floor(Math.random()*o.length)].id);const b=document.querySelector('.one[aria-pressed=true]');b&&b.scrollIntoView({block:'center',behavior:calm?'auto':'smooth'})}};addEventListener('keydown',e=>{if(e.key==='Escape'&&shopping)shop(false)});$('closet').inert=true;
+const fresh=e=>e.detail>0&&performance.now()-shown<450;   // the touch that brought the buttons back presses none of them
+$('open').onclick=e=>{if(held){held=false;return}if(!fresh(e))shop(true)};$('full').onclick=e=>{if(fresh(e))e.preventDefault()};$('shut').onclick=()=>shop(false);$('dice').onclick=()=>{const o=list.filter(s=>s.id!==wish);if(o.length){put(o[Math.floor(Math.random()*o.length)].id);const b=document.querySelector('.one[aria-pressed=true]');b&&b.scrollIntoView({block:'center',behavior:calm?'auto':'smooth'})}};addEventListener('keydown',e=>{if(e.key==='Escape'&&shopping)shop(false)});$('closet').inert=true;
 let tapX=0,tapY=0;canvas.addEventListener('pointerdown',e=>{tapX=e.clientX;tapY=e.clientY});canvas.addEventListener('pointerup',e=>{if(shopping&&Math.hypot(e.clientX-tapX,e.clientY-tapY)<10){const d=seen(e.clientX,e.clientY);if(Math.hypot(d.x,d.y)>1.5)shop(false)}});
 (async()=>{list=await(await fetch('skins.json')).json();const box=$('all');let group=null,row=null;list.forEach((s,i)=>{if(s.group!==group){group=s.group;if(group){const h=document.createElement('h2');h.textContent=group;box.append(h)}row=document.createElement('div');row.className='row';box.append(row)}const b=document.createElement('button'),p=document.createElement('i'),n=document.createElement('span'),t=document.createElement('b');b.className='one';b.dataset.id=s.id;b.style.setProperty('--t',TONE[s.tier]);p.style.backgroundPosition=`${i%8/7*100}% ${Math.floor(i/8)/7*100}%`;n.textContent=s.name;b.append(p,n,t);b.onclick=()=>put(s.id);row.append(b)});
   atlas=await bitmap('bits.webp');wish='zero';mark();const was=keep.get();if(was&&was!=='zero')put(was,true)})().catch(()=>{$('open').hidden=true});

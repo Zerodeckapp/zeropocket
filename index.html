@@ -11,6 +11,7 @@
 @property --in{syntax:"<color>";inherits:true;initial-value:#12343a}@property --mid{syntax:"<color>";inherits:true;initial-value:#0a1d22}
 body{position:fixed;inset:0;height:100vh;font:14px/1.25 system-ui,-apple-system,"Segoe UI",sans-serif;color:#eaf4f2;--in:#12343a;--mid:#0a1d22;transition:--in .8s,--mid .8s;background:radial-gradient(90% 55% at 50% 62%,var(--in) 0,var(--mid) 45%,#04090b 100%);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#fps{position:absolute;left:calc(18px + env(safe-area-inset-left));top:calc(14px + env(safe-area-inset-top));font-size:15px;font-variant-numeric:tabular-nums;pointer-events:none}
 #night{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
 #no{position:absolute;inset:0;display:none;place-items:center;color:#cfe;font:17px system-ui,sans-serif;text-align:center;padding:30px}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;touch-action:manipulation;cursor:pointer}button:focus-visible{outline:2px solid #9dffe9;outline-offset:2px}
@@ -28,7 +29,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;to
 @media(prefers-reduced-motion:reduce){#closet,body,#open{transition:none!important}}
 </style></head><body>
 <canvas id="view" aria-label="Zero, a small round robot"></canvas><button id="open" class="round" aria-label="Closet"><svg viewBox="0 0 24 24"><path d="M9.6 6.4a2.4 2.4 0 1 1 3.5 2.1c-.7.4-1.1.8-1.1 1.6v.5"/><path d="M12 10.6 2.9 16.4c-1.2.8-.7 2.6.7 2.6h16.8c1.4 0 1.9-1.8.7-2.6z"/></svg></button>
-<div id="night"></div>
+<div id="night"></div><div id="fps" hidden></div>
 <section id="closet" aria-label="Closet"><div id="top"><button id="dice" class="round" aria-label="Surprise me"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01" stroke-width="2.6"/></svg></button><h1 id="name">Zero</h1><button id="shut" class="round" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="all"></div></section><div id="no">Zero couldn't load. Check the internet connection and open this again.</div>
 <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -53,7 +54,7 @@ const rim=new T.DirectionalLight(0x6fe6ea,.8); rim.position.set(4,3,-5); scene.a
 const pic=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),c);const t=new T.CanvasTexture(c);t.anisotropy=8;return t};
 // the floor: a pool of light, and his shadow on it
 const pool=new T.Mesh(new T.PlaneGeometry(13,13),new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:pic(256,256,(g)=>{const r=g.createRadialGradient(128,128,0,128,128,128);r.addColorStop(0,'rgba(255,255,255,.34)');r.addColorStop(.35,'rgba(200,200,200,.17)');r.addColorStop(1,'rgba(120,120,120,0)');g.fillStyle=r;g.fillRect(0,0,256,256)})})); pool.material.color.setRGB(.10,.36,.36);pool.rotation.x=-Math.PI/2; pool.position.y=-.012; scene.add(pool);
-const floor=new T.Mesh(new T.PlaneGeometry(40,40),new T.ShadowMaterial({opacity:.5})); floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; scene.add(floor);
+const floor=new T.Mesh(new T.PlaneGeometry(15,13),new T.ShadowMaterial({opacity:.5})); floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; scene.add(floor);
 // ---------- his shell, by the same numbers as in the app (his ball is 86 units round)
 const N=1024, K=N/184, round=(g,x,y,w,h,r)=>{r=Math.min(r,w/2,h/2);g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()};
 const his=g=>{g.setTransform(K,0,0,K,N/2,N/2)}, down=(g,a,b,...c)=>{const l=g.createLinearGradient(0,a,0,b);c.forEach(([k,v])=>l.addColorStop(k,v));return l};
@@ -65,13 +66,15 @@ const color=back=>pic(N,N,g=>{his(g);g.fillStyle=down(g,-86,6,[0,'#fbf0d8'],[1,'
 // green: how dull, blue: how metal
 const stuff=back=>pic(N,N,g=>{his(g);g.fillStyle='rgb(0,84,0)';g.fillRect(-92,-92,184,184);g.fillStyle='rgb(0,70,235)';g.fillRect(-92,-6,184,12);if(!back){round(g,-65,-43,130,86,41);g.fill();g.fillStyle='rgb(0,24,0)';round(g,-57,-35,114,70,34);g.fill()}});
 const bumps=back=>pic(N,N,g=>{his(g);g.fillStyle='#777';g.fillRect(-92,-92,184,184);g.filter='blur(5px)';g.fillStyle='#aaa';g.fillRect(-96,-6,192,12);if(back){g.fillStyle='#8c8c8c';round(g,-24,20,48,34,9);g.fill();g.fillStyle='#555';for(const y of [28,36,44]){round(g,-15,y-1.6,30,3.4,1.7);g.fill()}}else{g.fillStyle='#555';for(const x of [-32,-16,0,16,32]){round(g,x-3,53,6,14,3);g.fill()}g.fillStyle='#e0e0e0';round(g,-65,-43,130,86,41);g.fill();g.fillStyle='#606060';round(g,-57,-35,114,70,34);g.fill()}});
-const faceC=document.createElement('canvas'); faceC.width=faceC.height=768; const fg=faceC.getContext('2d'), faceT=new T.CanvasTexture(faceC); faceT.encoding=T.sRGBEncoding; faceT.anisotropy=8;
+// his faces are drawn once each; when he looks around, the picture only slides
+const faces=new Map(), FACE=640, eye={value:new T.Vector2()}, faceT=new T.Texture(document.createElement('canvas')); let front=null;
 const him=new T.Group(), body=new T.Group(), own=new T.Group(), worn=new T.Group(); scene.add(him); him.add(body); body.add(own,worn); worn.visible=false;
 const cast=m=>{m.castShadow=true;return m};
 for(const back of [false,true]){
   const geo=new T.SphereGeometry(1,72,72,back?Math.PI:0,Math.PI), p=geo.attributes.position, uv=geo.attributes.uv; for(let i=0;i<p.count;i++)uv.setXY(i,.5+(back?-1:1)*p.getX(i)*43/92,.5+p.getY(i)*43/92);
   const map=color(back); map.encoding=T.sRGBEncoding; const s=stuff(back);
-  own.add(cast(new T.Mesh(geo,new T.MeshPhysicalMaterial({map,roughnessMap:s,metalnessMap:s,roughness:1,metalness:1,bumpMap:bumps(back),bumpScale:.02,clearcoat:.55,clearcoatRoughness:.12,envMapIntensity:.95,emissive:back?0:0xffffff,emissiveMap:back?null:faceT,emissiveIntensity:1.25}))))}
+  const m=new T.MeshPhysicalMaterial({map,roughnessMap:s,metalnessMap:s,roughness:1,metalness:1,bumpMap:bumps(back),bumpScale:.02,clearcoat:.55,clearcoatRoughness:.12,envMapIntensity:.95,emissive:back?0:0xffffff,emissiveMap:back?null:faceT,emissiveIntensity:1.25}); own.add(cast(new T.Mesh(geo,m)));
+  if(!back){front=m;m.onBeforeCompile=p=>{p.uniforms.uEye=eye;p.fragmentShader=p.fragmentShader.replace('#include <common>','#include <common>\nuniform vec2 uEye;').replace('#include <emissivemap_fragment>','totalEmissiveRadiance*=emissiveMapTexelToLinear(texture2D(emissiveMap,vUv+uEye)).rgb;')}}}
 const chrome=new T.MeshStandardMaterial({color:0xc8cfd0,roughness:.24,metalness:.95}), brass=new T.MeshStandardMaterial({color:0xdba544,roughness:.32,metalness:.72}), red=new T.MeshPhysicalMaterial({color:0xff4b2e,roughness:.3,clearcoat:.8,emissive:0xff2a10,emissiveIntensity:.25}), orange=new T.MeshPhysicalMaterial({color:0xff7436,roughness:.38,clearcoat:.5});
 for(const m of [chrome,brass,red,orange])for(const c of [m.color,m.emissive])c.convertSRGBToLinear();   // these are screen colors
 // the long bolts beside his visor follow his side
@@ -155,15 +158,17 @@ function show(){const k=wornNow;if(!k||!k.s.torn||calm){gl.render(scene,cam);ret
   gl.shadowMap.autoUpdate=auto;gl.setScissorTest(false);cam.setViewOffset(w,h,ox,oy,w,h)}
 // ---------- who he is right now
 const S={mode:'stand',t:0,p:V(0,0,0),v:V(0,0,0),yaw:0,pitch:0,roll:0,toYaw:0,turn:new T.Quaternion(),spin:V(0,0,0),up:1,sq:1,sqV:0,mood:'open',moodT:0,blink:1,blinkIn:2,blinkT:-1,lookX:0,lookY:0,toX:0,toY:0,lookIn:0,goal:null,act:null,actT:0,next:3,quiet:0,pets:0,low:0,dizzy:0,hop:0,still:0};
-const STAND=1.50; let halfW=1.9, drawn='', clock=0;
+const STAND=1.50; let halfW=1.9, drawn='', clock=0, sharp=2;
 S.p.y=STAND;
 const feel=(m,t)=>{S.mood=m;S.moodT=t}, squeeze=v=>S.sqV+=v, asleep=()=>S.act==='nap';
-function face(){if(worn.visible)return;const m=S.mood,lx=S.lookX*9,ly=S.lookY,b=S.blink,key=[m,lx.toFixed(1),(ly*7).toFixed(1),b.toFixed(2)].join();if(key===drawn)return;drawn=key;const g=fg,k=768/184;g.setTransform(1,0,0,1,0,0);g.fillStyle='#000';g.fillRect(0,0,768,768);g.setTransform(k,0,0,k,384,384);
+function face(){if(worn.visible)return;const shut=(S.mood==='open'||S.mood==='oh')&&S.blink<.5,key=S.mood+(shut?'-':'');eye.value.set(-S.lookX*9/184,S.lookY*6.4/184);if(key!==drawn){drawn=key;front.emissiveMap=drawFace(S.mood,shut)}}
+function drawFace(m,shut){const key=m+(shut?'-':'');let t=faces.get(key);if(t)return t;const c=document.createElement('canvas');c.width=c.height=FACE;const g=c.getContext('2d'),k=FACE/184,lx=0,ly=0,b=shut?.1:1;g.fillStyle='#000';g.fillRect(0,0,FACE,FACE);g.setTransform(k,0,0,k,FACE/2,FACE/2);
   const glow=m==='sleep'?'#3f7f78':'#7df5e4';g.fillStyle=g.strokeStyle=glow;g.lineCap=g.lineJoin='round';g.shadowColor='#37d8d0';g.shadowBlur=m==='sleep'?10:26;
   const curve=(x0,y0,cx,cy,x1,y1,w)=>{g.beginPath();g.moveTo(x0,y0);g.quadraticCurveTo(cx,cy,x1,y1);if(w){g.lineWidth=w;g.stroke()}else{g.closePath();g.fill()}}, oval=(x,y,w,h)=>{g.beginPath();g.ellipse(x,y,w,h,0,0,7);g.fill()};
-  for(const side of [-24,24]){const x=side+lx,y=-6+ly*7;if(m==='happy')curve(x-13,y+5,x,y-19,x+13,y+5,6);else if(m==='sleep')curve(x-12,y+4,x,y+13,x+12,y+4,5);else if(m==='dizzy'){g.lineWidth=4;g.beginPath();for(let i=0;i<=40;i++){const a=i/40*Math.PI*4*(side<0?1:-1)+clock*0,r=i/40*13;g[i?'lineTo':'moveTo'](x+Math.cos(a)*r,y+Math.sin(a)*r)}g.stroke()}else{const q=m==='oh'?1.15:1;oval(x,y,11*q,15*q*b);if(b>.4){g.shadowBlur=0;g.fillStyle='#fff';oval(x+3.5,y-5*b,3.8*b,3.8*b);g.fillStyle=glow;g.shadowBlur=26}}}
+  for(const side of [-24,24]){const x=side+lx,y=-6+ly*7;if(m==='happy')curve(x-13,y+5,x,y-19,x+13,y+5,6);else if(m==='sleep')curve(x-12,y+4,x,y+13,x+12,y+4,5);else if(m==='dizzy'){g.lineWidth=4;g.beginPath();for(let i=0;i<=40;i++){const a=i/40*Math.PI*4*(side<0?1:-1),r=i/40*13;g[i?'lineTo':'moveTo'](x+Math.cos(a)*r,y+Math.sin(a)*r)}g.stroke()}else{const q=m==='oh'?1.15:1;oval(x,y,11*q,15*q*b);if(b>.4){g.shadowBlur=0;g.fillStyle='#fff';oval(x+3.5,y-5*b,3.8*b,3.8*b);g.fillStyle=glow;g.shadowBlur=26}}}
   const x=lx,y=14+ly*5;if(m==='happy')curve(x-9,y-2,x,y+15,x+9,y-2,0);else if(m==='sleep')oval(x,y+4,3.5,3);else if(m==='oh')oval(x,y+4,5,6);else if(m==='dizzy')curve(x-8,y+7,x,y+1,x+8,y+7,4.5);else curve(x-9,y,x,y+8,x+9,y,4.5);
-  g.shadowBlur=0;faceT.needsUpdate=true}
+  t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=4;faces.set(key,t);gl.initTexture(t);return t}
+for(const m of ['open','oh','happy','dizzy','sleep']){drawFace(m);if(m==='open'||m==='oh')drawFace(m,true)}   // all at the start, so that nothing waits for them later
 // ---------- what he does by himself
 const wake=()=>{document.body.classList.remove('quiet','nap');if(asleep()){S.act=null;for(const b of bits)b.t=Math.max(b.t,b.life*.8);feel('oh',.7);squeeze(2.2);S.next=2.5}S.quiet=0}, begin=(a)=>{S.act=a;S.actT=0;S.goal=null};
 const late=()=>{const h=new Date().getHours();return h>=22||h<7};
@@ -235,12 +240,18 @@ const up=e=>{if(!touch||e.pointerId!==touch.id)return;const t=touch;touch=null;S
   if(S.mode==='stand'&&t.way<14&&performance.now()-t.t<420&&t.on&&!t.was){S.act=null;S.goal=null;S.next=rnd(2,4);S.pokes=(clock-(S.pokeAt||-9)<.9?(S.pokes||0)+1:1);S.pokeAt=clock;squeeze(-4.2);if(S.pokes>=3){S.pokes=0;begin(calm?'dance':'spin')}else{feel(S.pokes===1?'oh':'happy',S.pokes===1?.5:1.4);if(S.pokes===2)puff(heartT,S.p.x+.8,S.p.y+.7,S.p.z+.6,.36)}}};
 canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);for(const k of ['contextmenu','gesturestart','dblclick'])addEventListener(k,e=>e.preventDefault(),{passive:false});canvas.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 // ---------- the picture fits any screen, upright or on its side
-function fit(){const w=canvas.clientWidth,h=canvas.clientHeight,side=w>h,k=soft(hole),wr=side?w-Math.min(w*.52,460)*k:w,hr=side?h:h*(1-.52*k);if(canvas.w!==w||canvas.h!==h){canvas.w=w;canvas.h=h;gl.setPixelRatio(Math.min(devicePixelRatio||1,2.5));gl.setSize(w,h,false)}
+function fit(){const w=canvas.clientWidth,h=canvas.clientHeight,side=w>h,k=soft(hole),wr=side?w-Math.min(w*.52,460)*k:w,hr=side?h:h*(1-.52*k);if(canvas.w!==w||canvas.h!==h){canvas.w=w;canvas.h=h;gl.setPixelRatio(Math.min(devicePixelRatio||1,sharp));gl.setSize(w,h,false)}
   cam.aspect=w/h;const tan=Math.tan(cam.fov*Math.PI/360),d=Math.max(1.95/(tan*cam.aspect*wr/w),(2.25+.10*k)/(tan*hr/h));halfW=Math.min(d*tan*cam.aspect*wr/w,4.2);const halfH=d*tan*hr/h;roof=halfH*1.25;const mid=mix(Math.max(1.32,halfH*.36),1.52,k);cam.position.set(0,mid+d*.13,d);cam.lookAt(0,mid,0);cam.setViewOffset(w,h,(w-wr)/2,(h-hr)/2,w,h);cam.updateMatrixWorld()}
 addEventListener('resize',fit);fit();
-let last=performance.now(),odd=0;function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);if(asleep()&&S.actT>4&&(odd^=1))return;last=now;if(dt<=0)return;const to=shopping?1:0;if(hole!==to){hole=calm?to:clamp(hole+Math.sign(to-hole)*dt*2.6,0,1);fit()}live(dt);show()}
+/** how fast it runs. Too slow for a while: a little less sharp; if that doesn't help (a phone saving power holds every page at 30), as sharp as before */
+const run={n:0,ms:0,was:0,tries:0,fn:0,fms:0,low:999}, resharp=v=>{sharp=v;canvas.w=0;fit()};
+function pace(ms){if(ms<=0||ms>250||asleep()){run.n=run.ms=run.fn=run.fms=0;return}
+  run.fn++;if((run.fms+=ms)>=250){const f=Math.round(run.fn*1000/run.fms);run.low=Math.min(run.low,f);run.fn=run.fms=0;if(!$('fps').hidden)$('fps').textContent=f+' fps, lowest '+run.low}
+  run.n++;if((run.ms+=ms)<1500)return;const avg=run.ms/run.n;run.n=run.ms=0;if((devicePixelRatio||1)<=1.5)return;
+  if(run.was){if(avg>run.was*.9){resharp(2);run.tries=9}run.was=0}else if(avg>19&&run.tries<1&&clock>4){run.tries++;run.was=avg;resharp(1.5)}}
+let last=performance.now(),odd=0;function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);if(asleep()&&S.actT>4&&(odd^=1))return;pace(now-last);last=now;if(dt<=0)return;const to=shopping?1:0;if(hole!==to){hole=calm?to:clamp(hole+Math.sign(to-hole)*dt*2.6,0,1);fit()}live(dt);show()}
 document.addEventListener('visibilitychange',()=>{last=performance.now()});for(const l of legs)l.out=1;feel('happy',1.6);S.p.y=STAND;requestAnimationFrame(frame);
-window.zero={S,begin,feel,put,get list(){return list},live:(s)=>{for(let i=0;i<s*60;i++)live(1/60);show()}};
+window.zero={S,run,get sharp(){return sharp},begin,feel,put,get list(){return list},live:(s)=>{for(let i=0;i<s*60;i++)live(1/60);show()}};
 // ---------- the closet
 let shopping=false,wish=''; const TONE={Common:'#a9b4b4',Uncommon:'#63d68b',Rare:'#4fa8ff',Epic:'#b07cff',Legendary:'#ffb938',Unobtainable:'#ff4655'}, keep={get(){try{return localStorage.getItem('zero.skin')}catch{return null}},set(v){try{localStorage.setItem('zero.skin',v)}catch{}}};
 const mark=()=>{for(const b of document.querySelectorAll('.one')){b.setAttribute('aria-pressed',b.dataset.id===wish);if(b.dataset.id!==wish)b.classList.remove('wait')}const s=list.find(s=>s.id===wish);$('name').textContent=s?s.name:'Zero'};
@@ -248,7 +259,8 @@ const mark=()=>{for(const b of document.querySelectorAll('.one')){b.setAttribute
 async function put(id,quick){const s=list.find(s=>s.id===id);if(!s)return;wish=id;mark();keep.set(id);const tile=document.querySelector(`.one[data-id="${id}"]`);let k=null;if(id!=='zero'){tile&&tile.classList.add('wait');try{k=await fetchSkin(s)}catch{tile&&tile.classList.remove('wait');if(wish===id){wish=wornNow?wornNow.s.id:'zero';keep.set(wish);mark()}return}tile&&tile.classList.remove('wait')}if(wish!==id)return;
   if(quick){dress(k);return}for(const t of k?[k.front,k.rear,k.face,k.light]:[])t&&gl.initTexture(t);S.quiet=0;if(S.mode==='stand'&&!calm){S.change=()=>{dress(k);if(s.torn)S.jolt=clock+.45};begin('spin')}else{squeeze(-3);dress(k);feel('happy',1.4)}}
 const shop=on=>{shopping=on;document.body.classList.toggle('shopping',on);wake();S.goal=null;$('closet').inert=!on;if(on){const b=document.querySelector('.one[aria-pressed=true]');b&&b.scrollIntoView({block:'center'});$('shut').focus({preventScroll:true})}else $('open').focus({preventScroll:true})};
-$('open').onclick=()=>shop(true);$('shut').onclick=()=>shop(false);$('dice').onclick=()=>{const o=list.filter(s=>s.id!==wish);if(o.length){put(o[Math.floor(Math.random()*o.length)].id);const b=document.querySelector('.one[aria-pressed=true]');b&&b.scrollIntoView({block:'center',behavior:calm?'auto':'smooth'})}};addEventListener('keydown',e=>{if(e.key==='Escape'&&shopping)shop(false)});$('closet').inert=true;
+let hold=0,held=false;$('open').onpointerdown=()=>{held=false;hold=setTimeout(()=>{held=true;run.low=999;const f=$('fps');f.textContent='';f.hidden=!f.hidden},700)};for(const k of ['pointerup','pointercancel','pointerleave'])$('open').addEventListener(k,()=>clearTimeout(hold));   // held down: how many pictures a second
+$('open').onclick=()=>{if(held){held=false;return}shop(true)};$('shut').onclick=()=>shop(false);$('dice').onclick=()=>{const o=list.filter(s=>s.id!==wish);if(o.length){put(o[Math.floor(Math.random()*o.length)].id);const b=document.querySelector('.one[aria-pressed=true]');b&&b.scrollIntoView({block:'center',behavior:calm?'auto':'smooth'})}};addEventListener('keydown',e=>{if(e.key==='Escape'&&shopping)shop(false)});$('closet').inert=true;
 let tapX=0,tapY=0;canvas.addEventListener('pointerdown',e=>{tapX=e.clientX;tapY=e.clientY});canvas.addEventListener('pointerup',e=>{if(shopping&&Math.hypot(e.clientX-tapX,e.clientY-tapY)<10){const d=seen(e.clientX,e.clientY);if(Math.hypot(d.x,d.y)>1.5)shop(false)}});
 (async()=>{list=await(await fetch('skins.json')).json();const box=$('all');let group=null,row=null;list.forEach((s,i)=>{if(s.group!==group){group=s.group;if(group){const h=document.createElement('h2');h.textContent=group;box.append(h)}row=document.createElement('div');row.className='row';box.append(row)}const b=document.createElement('button'),p=document.createElement('i'),n=document.createElement('span'),t=document.createElement('b');b.className='one';b.dataset.id=s.id;b.style.setProperty('--t',TONE[s.tier]);p.style.backgroundPosition=`${i%8/7*100}% ${Math.floor(i/8)/7*100}%`;n.textContent=s.name;b.append(p,n,t);b.onclick=()=>put(s.id);row.append(b)});
   atlas=await bitmap('bits.webp');wish='zero';mark();const was=keep.get();if(was&&was!=='zero')put(was,true)})().catch(()=>{$('open').hidden=true});

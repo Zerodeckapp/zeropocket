@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Zeropocket</title>
+<meta name="claude:search" content="A little 3D robot that lives on the screen like a desk pet or virtual pet toy. It looks around, walks, dances and naps by itself. Poke it, stroke it, pick it up and toss it, or open its closet and change its skin: about fifty, many of them animated. Full screen on a dark, calm background, made for a phone left standing on a desk.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zeropocket"><meta name="robots" content="noindex"><link rel="manifest" href="zero.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#04090b">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#04090b;color-scheme:dark;overscroll-behavior:none}
+@property --in{syntax:"<color>";inherits:true;initial-value:#12343a}@property --mid{syntax:"<color>";inherits:true;initial-value:#0a1d22}
+body{position:fixed;inset:0;height:100vh;font:14px/1.25 system-ui,-apple-system,"Segoe UI",sans-serif;color:#eaf4f2;--in:#12343a;--mid:#0a1d22;transition:--in .8s,--mid .8s;background:radial-gradient(90% 55% at 50% 62%,var(--in) 0,var(--mid) 45%,#04090b 100%);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#night{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+#no{position:absolute;inset:0;display:none;place-items:center;color:#cfe;font:17px system-ui,sans-serif;text-align:center;padding:30px}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;touch-action:manipulation;cursor:pointer}button:focus-visible{outline:2px solid #9dffe9;outline-offset:2px}
+.round{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#ffffff14;border:1px solid #ffffff1f}.round svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#open{position:absolute;right:calc(18px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));transition:opacity .6s}.quiet #open{opacity:.16}.nap #open{opacity:0}.shopping #open{opacity:0;pointer-events:none}
+#closet{position:absolute;left:0;right:0;bottom:0;height:52%;display:flex;flex-direction:column;background:#0b1518f2;border-radius:26px 26px 0 0;box-shadow:0 -1px 0 #ffffff1c,0 -20px 60px #0009;transform:translateY(105%);visibility:hidden;transition:transform .42s cubic-bezier(.2,.8,.2,1),visibility 0s .42s}
+.shopping #closet{transform:none;visibility:visible;transition:transform .42s cubic-bezier(.2,.8,.2,1)}
+#top{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:8px;padding:12px 16px 10px;flex:none}#top h1{margin:0;font-size:20px;font-weight:650;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#all{overflow-y:auto;flex:1;padding:0 14px calc(18px + env(safe-area-inset-bottom));touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none}#all::-webkit-scrollbar{display:none}
+#all h2{margin:16px 4px 8px;font-size:14px;font-weight:600;color:#9fb6b4}#all h2:first-child{margin-top:2px}
+.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px}
+.one{display:block;border-radius:18px;padding:6px 4px 9px;background:#ffffff0b;border:1.5px solid transparent;text-align:center;font-size:13px}.one i{display:block;aspect-ratio:1;background-image:url(pics.webp);background-size:800% 800%}.one span{display:block;padding:2px 2px 0;overflow-wrap:anywhere}.one b{display:block;width:16px;height:3px;border-radius:2px;margin:6px auto 0;background:var(--t)}
+.one[aria-pressed=true]{background:#ffffff1d;border-color:var(--t)}.one.wait i{animation:wait 1s infinite alternate}@keyframes wait{to{opacity:.35}}
+@media(orientation:landscape){#closet{left:auto;top:0;height:auto;width:min(52%,460px);border-radius:26px 0 0 26px;transform:translateX(105%);padding-right:env(safe-area-inset-right)}#top{padding-top:14px}}
+@media(prefers-reduced-motion:reduce){#closet,body,#open{transition:none!important}}
+</style></head><body>
+<canvas id="view" aria-label="Zero, a small round robot"></canvas><button id="open" class="round" aria-label="Closet"><svg viewBox="0 0 24 24"><path d="M9.6 6.4a2.4 2.4 0 1 1 3.5 2.1c-.7.4-1.1.8-1.1 1.6v.5"/><path d="M12 10.6 2.9 16.4c-1.2.8-.7 2.6.7 2.6h16.8c1.4 0 1.9-1.8.7-2.6z"/></svg></button>
+<div id="night"></div>
+<section id="closet" aria-label="Closet"><div id="top"><button id="dice" class="round" aria-label="Surprise me"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01" stroke-width="2.6"/></svg></button><h1 id="name">Zero</h1><button id="shut" class="round" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="all"></div></section><div id="no">Zero couldn't load. Check the internet connection and open this again.</div>
+<script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const T=window.THREE, $=i=>document.getElementById(i);
+if(!T){$('no').style.display='grid'}else{
+// ---------- small helpers
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), mix=(a,b,k)=>a+(b-a)*k, ease=(r,dt)=>1-Math.exp(-r*dt), rnd=(a,b)=>a+Math.random()*(b-a), soft=x=>{x=clamp(x,0,1);return x*x*(3-2*x)}, V=(x,y,z)=>new T.Vector3(x,y,z), U=1/86;
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// ---------- the stage
+const canvas=$('view'), gl=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});
+gl.outputEncoding=T.sRGBEncoding; gl.toneMapping=T.ACESFilmicToneMapping; gl.toneMappingExposure=1.02; gl.shadowMap.enabled=true; gl.shadowMap.type=T.PCFSoftShadowMap; gl.setClearColor(0,0);
+const scene=new T.Scene(), cam=new T.PerspectiveCamera(26,1,.1,60);
+{ // what shines in him: a dark room with a few soft windows
+  const room=new T.Scene(), box=new T.BoxGeometry(1,1,1); room.add(new T.Mesh(new T.SphereGeometry(20,24,16),new T.MeshBasicMaterial({color:0x1b3238,side:T.BackSide})));
+  for(const [x,y,z,w,h,d,c,k] of [[0,11,3,11,.2,7,0xfff4e2,7],[-12,4,5,.2,7,5,0xffe7c8,4],[12,3,3,.2,8,4,0x9fe8ff,3],[0,2,-13,14,3,.2,0x46c8c0,1.6],[0,3,15,7,2.4,.2,0xffffff,1.7],[0,-9,0,16,.2,16,0x1d5a5c,.5]]){
+    const m=new T.Mesh(box,new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(k)})); m.position.set(x,y,z); m.scale.set(w,h,d); room.add(m)}
+  const p=new T.PMREMGenerator(gl); scene.environment=p.fromScene(room,.035).texture }
+const sun=new T.DirectionalLight(0xfff0dc,1.9); sun.position.set(-3.2,7.5,5); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); sun.shadow.radius=7; sun.shadow.bias=-.0006; sun.shadow.normalBias=.03;
+Object.assign(sun.shadow.camera,{left:-5,right:5,top:8,bottom:-3,near:1,far:22}); scene.add(sun,sun.target);
+const rim=new T.DirectionalLight(0x6fe6ea,.8); rim.position.set(4,3,-5); scene.add(rim);
+const pic=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),c);const t=new T.CanvasTexture(c);t.anisotropy=8;return t};
+// the floor: a pool of light, and his shadow on it
+const pool=new T.Mesh(new T.PlaneGeometry(13,13),new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:pic(256,256,(g)=>{const r=g.createRadialGradient(128,128,0,128,128,128);r.addColorStop(0,'rgba(255,255,255,.34)');r.addColorStop(.35,'rgba(200,200,200,.17)');r.addColorStop(1,'rgba(120,120,120,0)');g.fillStyle=r;g.fillRect(0,0,256,256)})})); pool.material.color.setRGB(.10,.36,.36);pool.rotation.x=-Math.PI/2; pool.position.y=-.012; scene.add(pool);
+const floor=new T.Mesh(new T.PlaneGeometry(40,40),new T.ShadowMaterial({opacity:.5})); floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; scene.add(floor);
+// ---------- his shell, by the same numbers as in the app (his ball is 86 units round)
+const N=1024, K=N/184, round=(g,x,y,w,h,r)=>{r=Math.min(r,w/2,h/2);g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()};
+const his=g=>{g.setTransform(K,0,0,K,N/2,N/2)}, down=(g,a,b,...c)=>{const l=g.createLinearGradient(0,a,0,b);c.forEach(([k,v])=>l.addColorStop(k,v));return l};
+const color=back=>pic(N,N,g=>{his(g);g.fillStyle=down(g,-86,6,[0,'#fbf0d8'],[1,'#ecdab4']);g.fillRect(-92,-92,184,92);g.fillStyle=down(g,0,86,[0,'#2fa193'],[1,'#1a7068']);g.fillRect(-92,0,184,92);
+  g.fillStyle='#b9c0c0';g.fillRect(-92,-6,184,12);g.fillStyle='#59656a';g.fillRect(-92,-7,184,1.4);g.fillRect(-92,5.6,184,1.4);
+  if(back){g.fillStyle='#178074';round(g,-24,20,48,34,9);g.fill();g.fillStyle='#0f5a52';for(const y of [28,36,44]){round(g,-15,y-1.6,30,3.4,1.7);g.fill()}}
+  else{g.fillStyle='#ffb37f';for(const x of [-32,-16,0,16,32]){round(g,x-3,53,6,14,3);g.fill()}
+    g.fillStyle=down(g,-44,44,[0,'#eef1ef'],[.5,'#aab2b4'],[1,'#d5dad8']);round(g,-65,-43,130,86,41);g.fill();g.fillStyle='#050f12';round(g,-57,-35,114,70,34);g.fill()}});
+// green: how dull, blue: how metal
+const stuff=back=>pic(N,N,g=>{his(g);g.fillStyle='rgb(0,84,0)';g.fillRect(-92,-92,184,184);g.fillStyle='rgb(0,70,235)';g.fillRect(-92,-6,184,12);if(!back){round(g,-65,-43,130,86,41);g.fill();g.fillStyle='rgb(0,24,0)';round(g,-57,-35,114,70,34);g.fill()}});
+const bumps=back=>pic(N,N,g=>{his(g);g.fillStyle='#777';g.fillRect(-92,-92,184,184);g.filter='blur(5px)';g.fillStyle='#aaa';g.fillRect(-96,-6,192,12);if(back){g.fillStyle='#8c8c8c';round(g,-24,20,48,34,9);g.fill();g.fillStyle='#555';for(const y of [28,36,44]){round(g,-15,y-1.6,30,3.4,1.7);g.fill()}}else{g.fillStyle='#555';for(const x of [-32,-16,0,16,32]){round(g,x-3,53,6,14,3);g.fill()}g.fillStyle='#e0e0e0';round(g,-65,-43,130,86,41);g.fill();g.fillStyle='#606060';round(g,-57,-35,114,70,34);g.fill()}});
+const faceC=document.createElement('canvas'); faceC.width=faceC.height=768; const fg=faceC.getContext('2d'), faceT=new T.CanvasTexture(faceC); faceT.encoding=T.sRGBEncoding; faceT.anisotropy=8;
+const him=new T.Group(), body=new T.Group(), own=new T.Group(), worn=new T.Group(); scene.add(him); him.add(body); body.add(own,worn); worn.visible=false;
+const cast=m=>{m.castShadow=true;return m};
+for(const back of [false,true]){
+  const geo=new T.SphereGeometry(1,72,72,back?Math.PI:0,Math.PI), p=geo.attributes.position, uv=geo.attributes.uv; for(let i=0;i<p.count;i++)uv.setXY(i,.5+(back?-1:1)*p.getX(i)*43/92,.5+p.getY(i)*43/92);
+  const map=color(back); map.encoding=T.sRGBEncoding; const s=stuff(back);
+  own.add(cast(new T.Mesh(geo,new T.MeshPhysicalMaterial({map,roughnessMap:s,metalnessMap:s,roughness:1,metalness:1,bumpMap:bumps(back),bumpScale:.02,clearcoat:.55,clearcoatRoughness:.12,envMapIntensity:.95,emissive:back?0:0xffffff,emissiveMap:back?null:faceT,emissiveIntensity:1.25}))))}
+const chrome=new T.MeshStandardMaterial({color:0xc8cfd0,roughness:.24,metalness:.95}), brass=new T.MeshStandardMaterial({color:0xdba544,roughness:.32,metalness:.72}), red=new T.MeshPhysicalMaterial({color:0xff4b2e,roughness:.3,clearcoat:.8,emissive:0xff2a10,emissiveIntensity:.25}), orange=new T.MeshPhysicalMaterial({color:0xff7436,roughness:.38,clearcoat:.5});
+for(const m of [chrome,brass,red,orange])for(const c of [m.color,m.emissive])c.convertSRGBToLinear();   // these are screen colors
+// the long bolts beside his visor follow his side
+const lugs=[],dots=[],lugU=[],lugV=[];for(const side of [-1,1]){const g=new T.SphereGeometry(1,40,24),p=g.attributes.position;for(let i=0;i<p.count;i++){let a=p.getX(i),b=p.getY(i),c=p.getZ(i);lugU[i]=.5+.5*a*side;lugV[i]=.5-.46*b;const cap=Math.sign(a)*Math.pow(Math.abs(a),.62),lon=side*(1.25+cap*.40),y=b*.10*(1-.12*Math.abs(cap)),r=1+(c>0?Math.pow(c,.5)*.05:-.03),q=Math.sqrt(1-y*y);p.setXYZ(i,Math.sin(lon)*q*r,y,Math.cos(lon)*q*r)}g.computeVertexNormals();const m=chrome.clone();m.side=T.DoubleSide;const lug=cast(new T.Mesh(g,m)),uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,lugU[i],lugV[i]);body.add(lug);lugs.push(lug);
+  const dot=new T.Mesh(new T.CylinderGeometry(.045,.045,.02,20),new T.MeshStandardMaterial({color:0x4c585a,roughness:.4,metalness:.8}));dot.position.set(side*Math.sin(1.25)*1.052,0,Math.cos(1.25)*1.052);dot.quaternion.setFromUnitVectors(V(0,1,0),dot.position.clone().normalize());body.add(dot);dots.push(dot)}
+// his dish
+const turned=(pts,m,n=36)=>cast(new T.Mesh(new T.LatheGeometry(pts.map(([x,y])=>new T.Vector2(x*U,y*U)),n),m)), dish=new T.Group(); dish.position.y=.95; body.add(dish);
+{const o=[],y=.95*86;o.push([0,110-y]);for(let i=0;i<=10;i++)o.push([28*i/10,110+16*(i/10)**2-y]);for(let i=10;i>=0;i--)o.push([26*i/10,112.5+13.5*(i/10)**2-y]);const m=chrome.clone();m.side=T.DoubleSide;dish.add(turned([[4.5,78-y],[4.5,111-y]],brass,18),turned([[7.5,84-y],[7.5,86.5-y],[4.6,88.5-y]],chrome,20),turned(o,m),turned([[2,110-y],[2,132-y]],brass,12));const b=cast(new T.Mesh(new T.SphereGeometry(7.2*U,24,18),red));b.position.y=(137-y)*U;dish.add(b);
+  for(const m of dish.children){m.own=m.material;const p=m.geometry.attributes.position,uv=m.geometry.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,(p.getX(i)*86+40)/80,(152-y-(p.getY(i)+m.position.y)*86)/80)}}
+// ---------- his legs: each is a bent tube from his side to a foot that stays where it was put down
+const SEG=14,RAD=10, legs=[[-.60,-.42,.10,-1.30,.10,1],[.60,-.42,.10,1.30,.10,1],[-.40,-.62,.42,-.74,.80,0],[.40,-.62,.42,.74,.80,0]].map(([x,y,z,fx,fz,wide],i)=>{
+  const g=new T.BufferGeometry(),n=(SEG+1)*(RAD+1),idx=[];g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('normal',new T.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('uv',new T.BufferAttribute(Float32Array.from({length:n*2},(_,i)=>i%2?1-Math.floor((i>>1)/(RAD+1))/SEG:.5),2));for(let a=0;a<SEG;a++)for(let b=0;b<RAD;b++){const k=a*(RAD+1)+b;idx.push(k,k+1,k+RAD+1,k+1,k+RAD+2,k+RAD+1)}g.setIndex(idx);
+  const tube=cast(new T.Mesh(g,brass)); tube.frustumCulled=false; const foot=cast(new T.Mesh(new T.SphereGeometry(.125,26,18),orange)), hip=new T.Mesh(new T.SphereGeometry(.10,20,14),chrome); hip.position.set(x,y,z).normalize().multiplyScalar(.985); body.add(hip); scene.add(tube,foot);
+  return{i,hip:V(x,y,z).normalize(),home:V(fx,0,fz),wide,g,tube,foot,at:V(fx,.1,fz),from:V(0,0,0),to:V(0,0,0),step:-1}});
+const a_=V(0,0,0),b_=V(0,0,0),c_=V(0,0,0),t_=V(0,0,0),n_=V(0,0,0),m_=V(0,0,0),q_=V(0,0,0);
+function tube(l){const p=l.g.attributes.position.array,nn=l.g.attributes.normal.array;a_.copy(l.hip).applyMatrix4(body.matrixWorld);c_.copy(l.at);q_.copy(l.hip).transformDirection(body.matrixWorld);const far=a_.distanceTo(c_);b_.copy(a_).addScaledVector(q_,.24+.12*far);b_.lerp(m_.set(mix(a_.x,c_.x,.95),c_.y+.62*Math.min(1,far),mix(a_.z,c_.z,.95)),.72);
+  let k=0;for(let s=0;s<=SEG;s++){const u=s/SEG,v=1-u;q_.set(0,0,0).addScaledVector(a_,v*v).addScaledVector(b_,2*u*v).addScaledVector(c_,u*u);t_.set(0,0,0).addScaledVector(a_,-2*v).addScaledVector(b_,2*(v-u)).addScaledVector(c_,2*u).normalize();n_.set(0,0,1);if(Math.abs(t_.z)>.9)n_.set(1,0,0);n_.cross(t_).normalize();m_.crossVectors(t_,n_);const r=mix(.062,.045,u);for(let j=0;j<=RAD;j++){const w=j/RAD*Math.PI*2,x=Math.cos(w),y=Math.sin(w),i=k++*3;const X=n_.x*x+m_.x*y,Y=n_.y*x+m_.y*y,Z=n_.z*x+m_.z*y;nn[i]=X;nn[i+1]=Y;nn[i+2]=Z;p[i]=q_.x+X*r;p[i+1]=q_.y+Y*r;p[i+2]=q_.z+Z*r}}
+  l.g.attributes.position.needsUpdate=l.g.attributes.normal.needsUpdate=true;l.foot.position.copy(l.at)}
+// ---------- hearts and z's
+const glyph=(draw)=>{const t=pic(128,128,g=>{g.translate(64,64);draw(g)});t.encoding=T.sRGBEncoding;return t}, heartT=glyph(g=>{g.scale(3.6,3.6);g.fillStyle='#ff7d6b';g.beginPath();g.moveTo(0,10);g.bezierCurveTo(-16,-2,-11,-14,-4,-13);g.bezierCurveTo(-1,-13,0,-10,0,-8);g.bezierCurveTo(0,-10,1,-13,4,-13);g.bezierCurveTo(11,-14,16,-2,0,10);g.fill()}), zT=glyph(g=>{g.strokeStyle='#f3efe6';g.lineWidth=12;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(-26,-30);g.lineTo(26,-30);g.lineTo(-26,30);g.lineTo(26,30);g.stroke()});
+const bits=[], puff=(map,x,y,z,size,vx=0,vy=.8,life=1.7)=>{const s=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,toneMapped:false}));s.position.set(x,y,z);scene.add(s);bits.push({s,size,vx,vy,life,t:0,w:rnd(0,6)})};
+// ---------- skins: pictures of his front, back and face, painted by the app (tests/cases/buddy.cs). What moves has one picture per moment, side by side, and each fades into the next
+const lin=c=>new T.Color(c).convertSRGBToLinear(), GL=s=>s, now_={value:0};
+const sheet={uFront:{value:null},uRear:{value:null},uFace:{value:null},uA:{value:new T.Vector4(0,0,1,1)},uB:{value:new T.Vector4(0,0,1,1)},uFa:{value:new T.Vector4(0,0,1,1)},uFb:{value:new T.Vector4(0,0,1,1)},uMix:{value:new T.Vector2()},uLook:{value:new T.Vector2()},uRough:{value:.36},uLit:{value:0},uCoat:{value:1},uBack:{value:1},uInset:{value:.002}};
+const suit=new T.MeshPhysicalMaterial({color:0xffffff,roughness:.4,metalness:0,clearcoat:.42,clearcoatRoughness:.10,envMapIntensity:.5});
+suit.onBeforeCompile=p=>{Object.assign(p.uniforms,sheet);p.vertexShader=p.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>','#include <begin_vertex>\nvO=position;');
+  p.fragmentShader=p.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vO; uniform sampler2D uFront,uRear,uFace; uniform vec4 uA,uB,uFa,uFb; uniform vec2 uMix,uLook; uniform float uRough,uLit,uCoat,uBack,uInset;
+float gGlass; vec3 gGlow;
+vec3 Lin(vec3 c){return mix(c/12.92,pow((max(c,vec3(0.))+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec4 Cell(sampler2D t,vec4 c,vec2 p){return texture2D(t,(c.xy+p)*c.zw);}
+vec3 Coat(){
+  float q=sqrt(clamp(1.-vO.y*vO.y,0.,1.))+.001,r=vO.x/q,a=abs(r);
+  // near his sides, where a picture would be pulled long, it hardly moves on
+  a=uCoat>.5?(a<.7513?a:.7513+.2825*(atan(abs(vO.x),abs(vO.z)+1e-5)-.85)):(a<.78?a:.78+.12*(1.-exp(-(a-.78)/.12)));
+  vec2 on=vec2(sign(r)*a*q,-vO.y); on*=min(1.,(uCoat>.5?.996:.945)/max(length(on),.01)); if(vO.z<0.&&uBack<.5){float ay=abs(on.y)*86.,e=ay<46.?(ay<4.?68.:26.+sqrt(max(0.,1764.-(ay-4.)*(ay-4.))))/86.:0.;if(abs(on.x)<e)on.x=(on.x<0.?-1.:1.)*min(e,sqrt(max(0.,.97-on.y*on.y)));}   // no back of its own: his front, without the glass
+  vec2 p=clamp(on*(86./92.)*.5+.5,uInset,1.-uInset);
+  bool back=vO.z<0.; vec4 c; if(back&&uBack>.5) c=mix(Cell(uRear,uA,p),Cell(uRear,uB,p),uMix.x); else c=mix(Cell(uFront,uA,p),Cell(uFront,uB,p),uMix.x);
+  vec3 s=c.rgb/max(c.a,.02); gGlass=back?0.:1.-smoothstep(39.2,40.4,length(max(abs(vO.xy)*86.-vec2(24.,2.),0.))); vec3 base=Lin(s); float top=max(base.r,max(base.g,base.b)); gGlow=base*(.34+uLit*smoothstep(.10,.75,top)*(1.-gGlass)*.9);
+  if(!back){vec2 f=(vO.xy*vec2(86.,-86.)/vec2(120.,80.))+.5; vec2 m=abs(vO.xy*86.); float still=smoothstep(0.,1.,clamp((33.5-length(max(m-vec2(23.,1.),0.)))/5.,0.,1.)); f-=uLook*still; if(f.x>.004&&f.x<.996&&f.y>.004&&f.y<.996){vec4 e=mix(Cell(uFace,uFa,f),Cell(uFace,uFb,f),uMix.y); vec3 w=Lin(e.rgb+s*(1.-e.a)); float k=min(1.,e.a*2.5); base=w*(1.-k*.75); gGlow=mix(gGlow,w*1.05,k);}}
+  return base;}`).replace('#include <map_fragment>','diffuseColor.rgb=Coat();').replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(uRough,min(uRough,.16),gGlass);').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=gGlow;').replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.clearcoat*=mix(clamp((.8-uRough)/.4,0.,1.),1.,gGlass);')};
+worn.add(cast(new T.Mesh(new T.SphereGeometry(1,112,80),suit)));
+// the light around him, behind everything
+const halo=new T.Mesh(new T.PlaneGeometry(412*U,412*U),new T.ShaderMaterial({transparent:false,depthTest:false,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,uniforms:{t:{value:null},a:{value:new T.Vector4()},b:{value:new T.Vector4()},k:{value:0},o:{value:1}},vertexShader:'varying vec2 v;void main(){v=vec2(uv.x,1.-uv.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;uniform sampler2D t;uniform vec4 a,b;uniform float k,o;void main(){vec2 p=clamp(v,.004,.996);gl_FragColor=mix(texture2D(t,(a.xy+p)*a.zw),texture2D(t,(b.xy+p)*b.zw),k)*o;}'})); halo.renderOrder=-5; halo.visible=false; scene.add(halo);
+const around=new T.Group(); worn.add(around);
+const small=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t};
+const dishM=new T.MeshPhysicalMaterial({roughness:.3,envMapIntensity:.55,clearcoat:.35,side:T.DoubleSide}),lugM=new T.MeshPhysicalMaterial({roughness:.3,envMapIntensity:.6,clearcoat:.4,side:T.DoubleSide}),legM=new T.MeshPhysicalMaterial({roughness:.34,metalness:.1,clearcoat:.4}),footM=new T.MeshPhysicalMaterial({roughness:.34,clearcoat:.5}),hipM=new T.MeshPhysicalMaterial({roughness:.34,metalness:.2,clearcoat:.4}); const hips=body.children.filter(m=>m.geometry&&m.geometry.type==='SphereGeometry'&&m.material===chrome);
+let list=[],wornNow=null,atlas=null; const grid=(u,i,n)=>u.value.set(i%n.x,Math.floor(i/n.x),1/n.x,1/n.y);
+async function bitmap(url){const b=await(await fetch(url)).blob();try{return await createImageBitmap(b,{premultiplyAlpha:'premultiply'})}catch{return await createImageBitmap(b)}}
+async function picture(url,mips){const im=await bitmap(url),t=new T.Texture(im);t.flipY=false;t.generateMipmaps=!!mips;t.minFilter=mips?T.LinearMipmapLinearFilter:T.LinearFilter;t.anisotropy=mips?8:1;t.needsUpdate=true;t.onUpdate=()=>{t.onUpdate=null;im.close&&im.close();t.image={width:im.width||1,height:im.height||1}};return t}
+const bytes=(s,K)=>new K(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
+const softM=()=>new T.ShaderMaterial({transparent:true,depthWrite:false,vertexColors:true,uniforms:{o:{value:1},l:{value:1}},vertexShader:'varying vec3 c,n,e;void main(){c=color;vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;e=-p.xyz;gl_Position=projectionMatrix*p;}',fragmentShader:'varying vec3 c,n,e;uniform float o,l;void main(){float f=abs(dot(normalize(n),normalize(e)));vec3 x=1.-exp(-c*l*1.5);gl_FragColor=vec4(pow(x,vec3(.4545)),o*f*f*f);}'});
+function build(j){const g=new T.Group(),moving=[];for(const p of j.parts){const geo=new T.BufferGeometry(),q=bytes(p.pos,Int16Array),pos=new Float32Array(q.length),c=bytes(p.col,Uint8Array),col=new Float32Array(c.length);for(let i=0;i<q.length;i++)pos[i]=q[i]/32767*p.big;for(let i=0;i<c.length;i++){const x=c[i]/255;col[i]=x<.04045?x/12.92:Math.pow((x+.055)/1.055,2.4)}
+    geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('normal',new T.BufferAttribute(bytes(p.nor,Int8Array),3,true));geo.setAttribute('color',new T.BufferAttribute(col,3));geo.setIndex(new T.BufferAttribute(bytes(p.idx,Uint16Array),1));
+    const metal=p.mat===111||p.mat===112,m=p.how===1?new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,color:new T.Color().setScalar(Math.min(1.5,p.bright*.95)),toneMapped:false,opacity:p.clear,side:T.DoubleSide}):p.how===3?softM():new T.MeshPhysicalMaterial({vertexColors:true,roughness:metal?.28:p.mat===119||p.mat===122?.12:.55,metalness:metal?.75:0,clearcoat:p.mat===119||p.how===2?.8:.1,transparent:p.how===2,opacity:p.how===2?p.clear:1,depthWrite:p.how!==2,side:p.how===2?T.DoubleSide:T.FrontSide});
+    if(p.how===3)m.uniforms.l.value=p.bright+.2;const mesh=new T.Mesh(geo,m);mesh.castShadow=p.how===0;mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;mesh.clear=p.clear;mesh.soft=p.how===3;if(mesh.soft)m.uniforms.o.value=p.clear;g.add(mesh);if(p.at){mesh.at=bytes(p.at,Float32Array);moving.push(mesh)}}
+  return{g,moving,round:j.round,n:j.n,seam:j.seam}}
+const fetched=new Map();
+function fetchSkin(s){let p=fetched.get(s.id);if(!p){p=(async()=>{const u='skins/'+s.id+'-',[front,rear,face,light,parts]=await Promise.all([picture(u+'front.webp',!s.moves),s.rear?picture(u+'rear.webp',!s.moves):null,picture(u+'face.webp',false),s.light?picture(u+'light.webp'):null,s.parts?fetch(u+'parts.json').then(r=>r.json()).then(build):null]);return{s,front,rear,face,light,parts}})();fetched.set(s.id,p);p.catch(()=>fetched.delete(s.id))}return p}
+function forget(k){for(const t of [k.front,k.rear,k.face,k.light])t&&t.dispose();k.parts&&k.parts.g.traverse(m=>{m.geometry&&m.geometry.dispose();m.material&&m.material.dispose()});fetched.delete(k.s.id)}
+/** everything of him in that skin; nothing: as he is by himself */
+function dress(k){const was=wornNow;wornNow=k;own.visible=!k;worn.visible=!!k;halo.visible=!!(k&&k.light);around.clear();drawn='';const s=k&&k.s,i=s?list.indexOf(s):0;
+  if(k){sheet.uFront.value=k.front;sheet.uRear.value=k.rear||k.front;sheet.uBack.value=k.rear?1:0;sheet.uFace.value=k.face;sheet.uRough.value=s.rough;sheet.uLit.value=s.lit;sheet.uCoat.value=s.coat?1:0;if(k.parts)around.add(k.parts.g);halo.material.uniforms.t.value=k.light;
+    const cut=(x,y,w,h)=>small(w*2,h*2,g=>{for(const [a,b] of [[-3,0],[3,0],[0,-3],[0,3],[-1,-1],[1,1],[0,0]])g.drawImage(atlas,x,y,w,h,a,b,w*2,h*2)}),cx=i%7*192,cy=Math.floor(i/7)*128;
+    for(const [m,t] of [[dishM,cut(cx,cy,128,128)],[lugM,cut(cx+130,cy+2,60,40)],[legM,small(1,48,g=>s.legs.forEach((c,n)=>{g.fillStyle=c;g.fillRect(0,n*4,1,4)}))],[footM,small(1,24,g=>s.foots.forEach((c,n)=>{g.fillStyle=c;g.fillRect(0,n*4,1,4)}))]]){m.map&&m.map.dispose();t.flipY=m===legM||m===footM;m.map=t;m.needsUpdate=true}
+    hipM.color.copy(lin(s.legs[0]))}
+  for(const m of dish.children)m.material=k?dishM:m.own;for(const l of lugs){l.material=k?lugM:l.own||(l.own=l.material);l.visible=!s||s.bolts}for(const d of dots)d.visible=!k;for(const h of hips)h.material=k?hipM:chrome;for(const l of legs){l.tube.material=k?legM:brass;l.foot.material=k?footM:orange}
+  const c=new T.Color(s?s.ring:'#2a8a8c'),h={};c.getHSL(h);const tone=(a,b)=>'#'+new T.Color().setHSL(h.h,Math.min(h.s,.62)*a,b).getHexString();document.body.style.setProperty('--in',tone(.9,.145));document.body.style.setProperty('--mid',tone(.8,.075));pool.material.color.set(tone(1,.42)).convertSRGBToLinear();
+  if(was&&was!==k){const keep=[...fetched.keys()].slice(-3);for(const id of [...fetched.keys()])if(!keep.includes(id)&&id!==(s&&s.id))fetched.get(id).then(forget,()=>{})}}
+const MOODS={open:0,happy:2,oh:3,dizzy:4,sleep:5}, one=new T.Vector2(1,1), many=new T.Vector2(8,8), glow=new T.Vector2(6,6), three=new T.Vector2(3,2), M0=new T.Matrix4();
+/** the moment of everything that moves on him */
+function wear(){const k=wornNow;if(!k)return;const s=k.s,p=calm?.2:(clock%s.long)/s.long;let m=MOODS[S.mood];if(m===0&&S.blink<.5)m=1;sheet.uLook.value.set(S.lookX*9/120,S.lookY*6/80);
+  const step=(n)=>{const x=p*n,i=Math.floor(x)%n;return[i,(i+1)%n,x-Math.floor(x)]};
+  if(s.moves){const [a,b,f]=step(64);grid(sheet.uA,a,many);grid(sheet.uB,b,many);sheet.uMix.value.x=f;sheet.uInset.value=.003}else{grid(sheet.uA,0,one);grid(sheet.uB,0,one);sheet.uInset.value=.001}
+  if(s.face){const n=m?8:24,o=m?24+(m-1)*8:0,[a,b,f]=step(n);grid(sheet.uFa,o+a,many);grid(sheet.uFb,o+b,many);sheet.uMix.value.y=f}else{grid(sheet.uFa,m,three);grid(sheet.uFb,m,three);sheet.uMix.value.y=0}
+  if(k.light){const u=halo.material.uniforms;if(s.moves){const [a,b,f]=step(36);grid(u.a,a,glow);grid(u.b,b,glow);u.k.value=f}else{grid(u.a,0,one);grid(u.b,0,one)}halo.position.copy(him.position);halo.quaternion.copy(cam.quaternion);u.o.value=asleep()?.55:1}
+  if(k.parts){const r=k.parts,q=calm?.2:(clock%r.round)/r.round,x=q*r.n,i=Math.floor(x)%r.n,j=(i+1)%r.n,f=x-Math.floor(x),fade=r.seam?soft(q*r.round/.5)*soft((1-q)*r.round/.5):1;for(const o of r.moving){const d=o.at,a=i*13,b=j*13,far=Math.abs(d[a+3]-d[b+3])+Math.abs(d[a+7]-d[b+7])+Math.abs(d[a+11]-d[b+11])>.3,u=far?0:f,v=(n)=>d[a+n]+(d[b+n]-d[a+n])*u,vis=clamp(v(12)*fade,0,1);o.visible=vis>.01;if(!o.visible)continue;const z=o.castShadow?vis:1;M0.set(v(0)*z,v(1)*z,v(2)*z,v(3),v(4)*z,v(5)*z,v(6)*z,v(7),v(8)*z,v(9)*z,v(10)*z,v(11),0,0,0,1);o.matrix.copy(M0);o.matrixWorldNeedsUpdate=true;if(o.soft)o.material.uniforms.o.value=o.clear*vis;else if(o.material.transparent)o.material.opacity=o.clear*vis}}}
+/** the picture itself. One that glitches is torn into strips now and then */
+function show(){const k=wornNow;if(!k||!k.s.torn||calm){gl.render(scene,cam);return}const c=clock%9,hard=S.jolt>clock?1:c>4.2&&c<4.33||c>4.44&&c<4.56?.6:0;if(!hard){gl.render(scene,cam);return}
+  const w=canvas.clientWidth,h=canvas.clientHeight,v=cam.view,ox=v.offsetX,oy=v.offsetY,auto=gl.shadowMap.autoUpdate,n=9;gl.setScissorTest(true);let seed=Math.floor(clock*20)*7.13;const chance=()=>{seed=Math.sin(seed*91.7+3.1)*4375.5;return seed-Math.floor(seed)};let y=0;for(let i=0;i<n&&y<h;i++){const tall=i===n-1?h-y:Math.ceil(h/n*(.5+chance()));gl.setScissor(0,y,w,Math.min(tall,h-y));cam.setViewOffset(w,h,ox+(chance()<.55?(chance()-.5)*w*.20*hard:0),oy,w,h);gl.render(scene,cam);gl.shadowMap.autoUpdate=false;y+=tall}
+  gl.shadowMap.autoUpdate=auto;gl.setScissorTest(false);cam.setViewOffset(w,h,ox,oy,w,h)}
+// ---------- who he is right now
+const S={mode:'stand',t:0,p:V(0,0,0),v:V(0,0,0),yaw:0,pitch:0,roll:0,toYaw:0,turn:new T.Quaternion(),spin:V(0,0,0),up:1,sq:1,sqV:0,mood:'open',moodT:0,blink:1,blinkIn:2,blinkT:-1,lookX:0,lookY:0,toX:0,toY:0,lookIn:0,goal:null,act:null,actT:0,next:3,quiet:0,pets:0,low:0,dizzy:0,hop:0,still:0};
+const STAND=1.50; let halfW=1.9, drawn='', clock=0;
+S.p.y=STAND;
+const feel=(m,t)=>{S.mood=m;S.moodT=t}, squeeze=v=>S.sqV+=v, asleep=()=>S.act==='nap';
+function face(){if(worn.visible)return;const m=S.mood,lx=S.lookX*9,ly=S.lookY,b=S.blink,key=[m,lx.toFixed(1),(ly*7).toFixed(1),b.toFixed(2)].join();if(key===drawn)return;drawn=key;const g=fg,k=768/184;g.setTransform(1,0,0,1,0,0);g.fillStyle='#000';g.fillRect(0,0,768,768);g.setTransform(k,0,0,k,384,384);
+  const glow=m==='sleep'?'#3f7f78':'#7df5e4';g.fillStyle=g.strokeStyle=glow;g.lineCap=g.lineJoin='round';g.shadowColor='#37d8d0';g.shadowBlur=m==='sleep'?10:26;
+  const curve=(x0,y0,cx,cy,x1,y1,w)=>{g.beginPath();g.moveTo(x0,y0);g.quadraticCurveTo(cx,cy,x1,y1);if(w){g.lineWidth=w;g.stroke()}else{g.closePath();g.fill()}}, oval=(x,y,w,h)=>{g.beginPath();g.ellipse(x,y,w,h,0,0,7);g.fill()};
+  for(const side of [-24,24]){const x=side+lx,y=-6+ly*7;if(m==='happy')curve(x-13,y+5,x,y-19,x+13,y+5,6);else if(m==='sleep')curve(x-12,y+4,x,y+13,x+12,y+4,5);else if(m==='dizzy'){g.lineWidth=4;g.beginPath();for(let i=0;i<=40;i++){const a=i/40*Math.PI*4*(side<0?1:-1)+clock*0,r=i/40*13;g[i?'lineTo':'moveTo'](x+Math.cos(a)*r,y+Math.sin(a)*r)}g.stroke()}else{const q=m==='oh'?1.15:1;oval(x,y,11*q,15*q*b);if(b>.4){g.shadowBlur=0;g.fillStyle='#fff';oval(x+3.5,y-5*b,3.8*b,3.8*b);g.fillStyle=glow;g.shadowBlur=26}}}
+  const x=lx,y=14+ly*5;if(m==='happy')curve(x-9,y-2,x,y+15,x+9,y-2,0);else if(m==='sleep')oval(x,y+4,3.5,3);else if(m==='oh')oval(x,y+4,5,6);else if(m==='dizzy')curve(x-8,y+7,x,y+1,x+8,y+7,4.5);else curve(x-9,y,x,y+8,x+9,y,4.5);
+  g.shadowBlur=0;faceT.needsUpdate=true}
+// ---------- what he does by himself
+const wake=()=>{document.body.classList.remove('quiet','nap');if(asleep()){S.act=null;for(const b of bits)b.t=Math.max(b.t,b.life*.8);feel('oh',.7);squeeze(2.2);S.next=2.5}S.quiet=0}, begin=(a)=>{S.act=a;S.actT=0;S.goal=null};
+const late=()=>{const h=new Date().getHours();return h>=22||h<7};
+function idle(){const r=Math.random(), room=Math.max(0,halfW-1.45);
+  if(S.quiet>(late()?45:150)&&!shopping){begin('nap');document.body.classList.add('nap');return}
+  if(r<.34&&room>.15){S.goal=V(rnd(-room,room),0,rnd(-.7,.35));S.next=9}
+  else if(r<.50){begin('dance');S.next=rnd(5,9)} else if(r<.60&&!calm){begin('spin');S.next=rnd(4,8)} else if(r<.72){begin('hop');S.next=rnd(4,8)} else if(r<.84){begin('tilt');S.next=rnd(4,7)}
+  else{begin('peek');S.next=rnd(4,7)}}
+function live(dt){
+  S.t+=dt;clock+=dt;S.quiet+=dt;if(S.quiet>7&&S.quiet-dt<=7&&!shopping)document.body.classList.add('quiet');
+  // his eyes
+  if((S.moodT-=dt)<0&&!asleep())S.mood='open'; if(asleep()&&S.actT>.8)S.mood='sleep';
+  if(S.blinkT>=0){S.blinkT+=dt;S.blink=S.blinkT<.13?.1:1;if(S.blinkT>.13)S.blinkT=-1}else if((S.blinkIn-=dt)<0){S.blinkT=0;S.blinkIn=Math.random()<.2?.28:rnd(2.2,6)}
+  if(touch){const d=seen(touch.x,touch.y);S.toX=clamp(d.x/1.6,-1,1);S.toY=clamp(-d.y/1.6,-1,1);S.lookIn=1.2}else if((S.lookIn-=dt)<0){S.lookIn=rnd(1.2,4);if(Math.random()<.45)S.toX=S.toY=0;else{S.toX=rnd(-1,1);S.toY=rnd(-.5,.6)}}
+  S.lookX+=(S.toX-S.lookX)*ease(11,dt);S.lookY+=(S.toY-S.lookY)*ease(11,dt);
+  // squash and stretch
+  const n=Math.max(1,Math.ceil(dt/.006));for(let i=0;i<n;i++){const h=dt/n;S.sqV+=(-210*(S.sq-1)-13*S.sqV)*h;S.sq=clamp(S.sq+S.sqV*h,.62,1.32)}
+  let yaw=S.lookX*.30,pitch=S.lookY*.14,roll=0,lift=0,x=0,low=0;
+  if(S.mode==='stand'){
+    if(!S.act&&!S.goal&&!touch&&(S.next-=dt)<0)idle();   // first, so that what he starts begins at 0
+    S.actT+=dt;const t=S.actT;
+    if(S.goal){const dx=S.goal.x-S.p.x,dz=S.goal.z-S.p.z,d=Math.hypot(dx,dz);if(d<.06||touch){S.goal=null;S.next=rnd(1.5,4)}else{const v=Math.min(1.15,d*2.2+.25);S.p.x+=dx/d*v*dt;S.p.z+=dz/d*v*dt;S.toYaw=clamp(Math.atan2(dx,dz+1.1),-1,1);S.lookX+=(Math.sign(dx)*.5-S.lookX)*ease(6,dt);lift=Math.abs(Math.sin(S.t*9))*.05;roll=Math.sin(S.t*9)*.04}}else S.toYaw=0;
+    if(S.act==='dance'){if(t<.1)feel('happy',3.4);const k=soft(t/.3)*soft((3.6-t)/.4);roll=Math.sin(t*7.4)*.24*k;yaw+=Math.sin(t*3.7)*.45*k;lift=Math.abs(Math.sin(t*7.4))*.20*k;x=Math.sin(t*7.4)*.12*k;if(t>3.6)S.act=null}
+    else if(S.act==='spin'){if(t<.1)feel('happy',1.5);yaw+=soft((t-.25)/.85)*Math.PI*2;if(t>.66&&S.change){S.change();S.change=null}low=soft(t/.22)*(1-soft((t-.25)/.2))*.28;lift=Math.sin(clamp((t-.28)/.8,0,1)*Math.PI)*.55;if(t>1.05&&!S.hop){S.hop=1;squeeze(-3.2)}if(t>1.5){S.act=null;S.hop=0;S.next=rnd(3,6)}}
+    else if(S.act==='hop'){const one=.62,i=Math.floor(t/one),u=(t%one)/one;if(t<.05)feel('happy',1.9);if(i<3){lift=Math.sin(clamp((u-.15)/.85,0,1)*Math.PI)*.5;low=u<.15?.12:0;if(i!==S.hop){S.hop=i;squeeze(-2.4)}}else{squeeze(-2.4);S.act=null;S.hop=0}}
+    else if(S.act==='tilt'){const k=soft(t/.4)*soft((2.4-t)/.4);roll=.30*k;S.toX=.1;S.toY=-.3;if(t>2.4)S.act=null}
+    else if(S.act==='peek'){const k=soft(t/.5)*soft((2.8-t)/.5);S.p.z+=0;pitch+=.16*k;lift=.16*k;if(t<.1)feel('oh',1);if(t>2.8)S.act=null}
+    else if(S.act==='nap'){low=soft(t/2.2)*.62+Math.sin(S.t*1.5)*.02;pitch+=soft(t/2)*.13;roll=soft(t/2)*.07;S.toX=S.toY=0;if(t>2.5&&(S.still-=dt)<0){S.still=1.6;puff(zT,S.p.x+.75,S.p.y+.55,S.p.z+.6,.30,.16,.42,2.6)}}
+    const breath=Math.sin(S.t*2.1)*.016;S.low+=(low-S.low)*ease(14,dt);S.p.y=STAND+breath+lift-S.low;
+    S.p.x=clamp(S.p.x,-Math.max(0,halfW-1.3),Math.max(0,halfW-1.3));
+    S.yaw+=(S.toYaw-S.yaw)*ease(6,dt);const e=new T.Quaternion().setFromEuler(new T.Euler(pitch,S.yaw+yaw,roll,'YXZ'));S.act==='spin'?S.turn.copy(e):S.turn.slerp(e,ease(S.up<1?7:22,dt));S.up=Math.min(1,S.up+dt*1.6);
+    if(S.dizzy>0){S.dizzy-=dt;const w=Math.sin(S.t*6)*.10*Math.min(1,S.dizzy);S.turn.multiply(new T.Quaternion().setFromAxisAngle(V(0,0,1),w*dt*8))}
+  }else if(S.mode==='held'){
+    const d=seen(touch?touch.x:0,touch?touch.y:0,true),k=ease(16,dt),ox=S.p.x,oy=S.p.y;S.p.x+=(d.x-S.p.x)*k;S.p.y+=(Math.max(1.02,d.y)-S.p.y)*k;S.p.z+=(.5-S.p.z)*k;const vx=(S.p.x-ox)/dt,vy=(S.p.y-oy)/dt;S.v.x=mix(S.v.x,vx,ease(18,dt));S.v.y=mix(S.v.y,vy,ease(18,dt));
+    S.turn.slerp(new T.Quaternion().setFromEuler(new T.Euler(clamp(S.v.y*.04,-.4,.4),S.lookX*.2,clamp(-S.v.x*.10,-.9,.9),'YXZ')),ease(9,dt));if(S.moodT<.1)feel('oh',.3)
+  }else{ // in the air, or rolling out
+    const wall=Math.max(.05,halfW-1.02),n=Math.max(1,Math.ceil(dt/.008)),h=dt/n;for(let i=0;i<n;i++){S.v.y-=15*h;S.p.addScaledVector(S.v,h);S.p.z+=(0-S.p.z)*h*1.5;
+      if(Math.abs(S.p.x)>wall){S.p.x=Math.sign(S.p.x)*wall;if(Math.abs(S.v.x)>1)squeeze(-.8);S.v.x*=-.72;S.spin.z*=.7;S.spin.y+=S.v.x*.5}
+      if(S.p.y>roof){S.p.y=roof;S.v.y*=-.4}
+      if(S.p.y<1){S.p.y=1;if(S.v.y<-1.3){squeeze(Math.max(-5,S.v.y*.42));S.v.y*=-.52;S.hits++}else S.v.y=0;S.v.x*=.86;S.spin.z=mix(S.spin.z,-S.v.x,.6)}
+      if(S.p.y<1.01)S.v.x*=1-1.1*h;const w=S.spin.length();if(w>.001)S.turn.premultiply(new T.Quaternion().setFromAxisAngle(t_.copy(S.spin).divideScalar(w),w*h))}
+    S.rest=(Math.abs(S.v.x)<.35&&S.p.y<1.02&&Math.abs(S.v.y)<.3)?(S.rest||0)+dt:0;
+    if(S.rest>.18){S.mode='stand';S.up=0;S.yaw=0;S.low=STAND-1;S.next=3;S.act=null;S.rest=0;for(const l of legs){l.step=-1;l.out=0}if(S.far>11){feel('dizzy',2.2);S.dizzy=2.2}else feel('happy',1.3)}S.far+=S.spin.length()*dt}
+  // put him there
+  him.position.set(S.p.x+x,S.p.y,S.p.z);const wide=1/Math.sqrt(S.sq);body.quaternion.copy(S.turn);him.scale.set(wide,S.sq,wide);if(S.mode==='stand')him.position.y-=(1-S.sq)*.9;him.updateMatrixWorld(true);
+  dish.rotation.z=clamp(-S.v.x*.02*(S.mode!=='stand')+Math.sin(S.t*1.3)*.03-S.sqV*.02,-.3,.3);
+  // his legs: he takes a step when a foot is too far from where it belongs; two at a time, crosswise
+  const out=S.mode==='stand';let busy=legs.filter(l=>l.step>=0);for(const l of legs){const far=S.mode==='stand'?S.low*.34:0;c_.copy(l.home);c_.x*=1+far*.5;
+    if(out&&!(S.act==='spin'&&S.actT>.3&&S.actT<1.1)&&!(S.act==='hop'&&lift>.05)){c_.set(S.p.x+c_.x,.125,S.p.z+c_.z);
+      if(l.out<1){l.out=Math.min(1,l.out+dt*2.6);l.at.lerp(c_,ease(13,dt))}
+      else if(l.step>=0){l.step=Math.min(1,l.step+dt*5.6);const u=soft(l.step);l.at.lerpVectors(l.from,c_,u);l.at.y=.125+Math.sin(l.step*Math.PI)*.2;if(l.step>=1)l.step=-1}
+      else{const d=Math.hypot(c_.x-l.at.x,c_.z-l.at.z);if(d>.20&&(!busy.length||busy.every(o=>(o.i===0||o.i===3)===(l.i===0||l.i===3)))){l.step=0;l.from.copy(l.at);busy.push(l)}else if(l.at.y>.126)l.at.y=mix(l.at.y,.125,ease(20,dt))}
+    }else if(out){a_.copy(l.home).multiplyScalar(.8).applyQuaternion(t_q.setFromAxisAngle(t_.set(0,1,0),S.act==='spin'?yaw:0));c_.set(him.position.x+a_.x,him.position.y-STAND+.16,S.p.z+a_.z);l.at.lerp(c_,S.act==='spin'?1:ease(30,dt));l.step=-1}
+    else{ // tucked in while he's a ball; hanging while he's held
+      const held=S.mode==='held';a_.copy(l.hip).multiplyScalar(held?1.18:1.02);if(held){a_.y-=.42;a_.x*=1.15;a_.x+=Math.sin(S.t*7+l.i*1.7)*.05}a_.applyQuaternion(S.turn);c_.copy(him.position).add(a_);l.at.lerp(c_,held?ease(16,dt):1);l.out=0}
+    tube(l);l.tube.visible=S.mode!=='air'||l.at.distanceTo(him.position)>1.1}
+  for(let i=bits.length-1;i>=0;i--){const b=bits[i];b.t+=dt;const u=b.t/b.life;b.s.position.x+=(b.vx+Math.sin(b.t*3+b.w)*.14)*dt;b.s.position.y+=b.vy*dt;const s=b.size*soft(u*5)*(.8+.3*u);b.s.scale.set(s,s,1);b.s.material.opacity=clamp((1-u)*2.4,0,1);if(u>=1){scene.remove(b.s);b.s.material.dispose();bits.splice(i,1)}}
+  pool.position.x=S.p.x*.5;pool.scale.setScalar(1+Math.sin(S.t*.4)*.03);
+  const dark=asleep()?soft(S.actT/6)*(late()?.72:.42):0;S.dark=mix(S.dark||0,dark,ease(dark?1.5:6,dt));$('night').style.opacity=S.dark.toFixed(3);face();wear()}
+const t_q=new T.Quaternion();
+// ---------- fingers
+let touch=null,roof=5,hole=0; const ray=new T.Raycaster(),pl=new T.Plane(V(0,0,1),0),hit=V(0,0,0),nd=new T.Vector2();
+/** where that is at his depth: from him, or in the room */
+function seen(x,y,abs){nd.set(x/canvas.clientWidth*2-1,1-y/canvas.clientHeight*2);ray.setFromCamera(nd,cam);pl.constant=-S.p.z;ray.ray.intersectPlane(pl,hit);return abs?{x:hit.x,y:hit.y}:{x:hit.x-S.p.x,y:hit.y-S.p.y}}
+canvas.addEventListener('pointerdown',e=>{if(touch)return;try{canvas.setPointerCapture(e.pointerId)}catch{}const was=asleep();wake();touch={id:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t:performance.now(),way:0,was};const d=seen(e.clientX,e.clientY);touch.on=Math.hypot(d.x,d.y)<1.25;if(S.mode==='air'&&touch.on){S.mode='held';S.act=null}});
+canvas.addEventListener('pointermove',e=>{if(!touch||e.pointerId!==touch.id)return;const d=Math.hypot(e.clientX-touch.x,e.clientY-touch.y);touch.way+=d;touch.x=e.clientX;touch.y=e.clientY;S.quiet=0;const off=Math.hypot(touch.x-touch.x0,touch.y-touch.y0),one=canvas.clientWidth/(cam.position.z*Math.tan(cam.fov*Math.PI/360)*cam.aspect*2);
+  if(S.mode==='stand'&&touch.on){if(off>one*.75){S.mode='held';S.act=S.goal=null;S.v.set(0,0,0);feel('oh',.5)}else if((S.pets+=d)>one*2.6){S.pets=0;feel('happy',1.8);S.act=S.goal=null;S.next=2.5;puff(heartT,S.p.x+rnd(-.9,.9),S.p.y+.8,S.p.z+.7,rnd(.26,.42))}}});
+const up=e=>{if(!touch||e.pointerId!==touch.id)return;const t=touch;touch=null;S.pets=0;if(S.mode==='held'){S.mode='air';S.far=0;S.hits=0;S.v.x=clamp(S.v.x,-11,11);S.v.y=clamp(S.v.y,-9,11);S.v.z=0;S.spin.set(-S.v.y*.25,S.v.x*.15,-S.v.x*.95);return}
+  if(S.mode==='stand'&&t.way<14&&performance.now()-t.t<420&&t.on&&!t.was){S.act=null;S.goal=null;S.next=rnd(2,4);S.pokes=(clock-(S.pokeAt||-9)<.9?(S.pokes||0)+1:1);S.pokeAt=clock;squeeze(-4.2);if(S.pokes>=3){S.pokes=0;begin(calm?'dance':'spin')}else{feel(S.pokes===1?'oh':'happy',S.pokes===1?.5:1.4);if(S.pokes===2)puff(heartT,S.p.x+.8,S.p.y+.7,S.p.z+.6,.36)}}};
+canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);for(const k of ['contextmenu','gesturestart','dblclick'])addEventListener(k,e=>e.preventDefault(),{passive:false});canvas.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+// ---------- the picture fits any screen, upright or on its side
+function fit(){const w=canvas.clientWidth,h=canvas.clientHeight,side=w>h,k=soft(hole),wr=side?w-Math.min(w*.52,460)*k:w,hr=side?h:h*(1-.52*k);if(canvas.w!==w||canvas.h!==h){canvas.w=w;canvas.h=h;gl.setPixelRatio(Math.min(devicePixelRatio||1,2.5));gl.setSize(w,h,false)}
+  cam.aspect=w/h;const tan=Math.tan(cam.fov*Math.PI/360),d=Math.max(1.95/(tan*cam.aspect*wr/w),(2.25+.10*k)/(tan*hr/h));halfW=Math.min(d*tan*cam.aspect*wr/w,4.2);const halfH=d*tan*hr/h;roof=halfH*1.25;const mid=mix(Math.max(1.32,halfH*.36),1.52,k);cam.position.set(0,mid+d*.13,d);cam.lookAt(0,mid,0);cam.setViewOffset(w,h,(w-wr)/2,(h-hr)/2,w,h);cam.updateMatrixWorld()}
+addEventListener('resize',fit);fit();
+let last=performance.now(),odd=0;function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);if(asleep()&&S.actT>4&&(odd^=1))return;last=now;if(dt<=0)return;const to=shopping?1:0;if(hole!==to){hole=calm?to:clamp(hole+Math.sign(to-hole)*dt*2.6,0,1);fit()}live(dt);show()}
+document.addEventListener('visibilitychange',()=>{last=performance.now()});for(const l of legs)l.out=1;feel('happy',1.6);S.p.y=STAND;requestAnimationFrame(frame);
+window.zero={S,begin,feel,put,get list(){return list},live:(s)=>{for(let i=0;i<s*60;i++)live(1/60);show()}};
+// ---------- the closet
+let shopping=false,wish=''; const TONE={Common:'#a9b4b4',Uncommon:'#63d68b',Rare:'#4fa8ff',Epic:'#b07cff',Legendary:'#ffb938',Unobtainable:'#ff4655'}, keep={get(){try{return localStorage.getItem('zero.skin')}catch{return null}},set(v){try{localStorage.setItem('zero.skin',v)}catch{}}};
+const mark=()=>{for(const b of document.querySelectorAll('.one')){b.setAttribute('aria-pressed',b.dataset.id===wish);if(b.dataset.id!==wish)b.classList.remove('wait')}const s=list.find(s=>s.id===wish);$('name').textContent=s?s.name:'Zero'};
+/** puts that skin on: as soon as it's there he spins, and comes around in it */
+async function put(id,quick){const s=list.find(s=>s.id===id);if(!s)return;wish=id;mark();keep.set(id);const tile=document.querySelector(`.one[data-id="${id}"]`);let k=null;if(id!=='zero'){tile&&tile.classList.add('wait');try{k=await fetchSkin(s)}catch{tile&&tile.classList.remove('wait');if(wish===id){wish=wornNow?wornNow.s.id:'zero';keep.set(wish);mark()}return}tile&&tile.classList.remove('wait')}if(wish!==id)return;
+  if(quick){dress(k);return}for(const t of k?[k.front,k.rear,k.face,k.light]:[])t&&gl.initTexture(t);S.quiet=0;if(S.mode==='stand'&&!calm){S.change=()=>{dress(k);if(s.torn)S.jolt=clock+.45};begin('spin')}else{squeeze(-3);dress(k);feel('happy',1.4)}}
+const shop=on=>{shopping=on;document.body.classList.toggle('shopping',on);wake();S.goal=null;$('closet').inert=!on;if(on){const b=document.querySelector('.one[aria-pressed=true]');b&&b.scrollIntoView({block:'center'});$('shut').focus({preventScroll:true})}else $('open').focus({preventScroll:true})};
+$('open').onclick=()=>shop(true);$('shut').onclick=()=>shop(false);$('dice').onclick=()=>{const o=list.filter(s=>s.id!==wish);if(o.length){put(o[Math.floor(Math.random()*o.length)].id);const b=document.querySelector('.one[aria-pressed=true]');b&&b.scrollIntoView({block:'center',behavior:calm?'auto':'smooth'})}};addEventListener('keydown',e=>{if(e.key==='Escape'&&shopping)shop(false)});$('closet').inert=true;
+let tapX=0,tapY=0;canvas.addEventListener('pointerdown',e=>{tapX=e.clientX;tapY=e.clientY});canvas.addEventListener('pointerup',e=>{if(shopping&&Math.hypot(e.clientX-tapX,e.clientY-tapY)<10){const d=seen(e.clientX,e.clientY);if(Math.hypot(d.x,d.y)>1.5)shop(false)}});
+(async()=>{list=await(await fetch('skins.json')).json();const box=$('all');let group=null,row=null;list.forEach((s,i)=>{if(s.group!==group){group=s.group;if(group){const h=document.createElement('h2');h.textContent=group;box.append(h)}row=document.createElement('div');row.className='row';box.append(row)}const b=document.createElement('button'),p=document.createElement('i'),n=document.createElement('span'),t=document.createElement('b');b.className='one';b.dataset.id=s.id;b.style.setProperty('--t',TONE[s.tier]);p.style.backgroundPosition=`${i%8/7*100}% ${Math.floor(i/8)/7*100}%`;n.textContent=s.name;b.append(p,n,t);b.onclick=()=>put(s.id);row.append(b)});
+  atlas=await bitmap('bits.webp');wish='zero';mark();const was=keep.get();if(was&&was!=='zero')put(was,true)})().catch(()=>{$('open').hidden=true});
+// ---------- as an app: it stays awake, and after the first time it needs no internet
+let lock=null;const awake=async()=>{try{if(!lock&&document.visibilityState==='visible'){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}}catch{}};awake();addEventListener('pointerup',awake);document.addEventListener('visibilitychange',awake);
+if('serviceWorker' in navigator&&self===top)navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(r=>setTimeout(()=>r.active.postMessage('rest'),15000)).catch(()=>{});
+}}
+</script></body></html>

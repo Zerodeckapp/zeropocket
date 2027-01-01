@@ -101,9 +101,9 @@ const turned=(pts,m,n=36)=>cast(new T.Mesh(new T.LatheGeometry(pts.map(([x,y])=>
 const SEG=14,RAD=10, legs=[[-.60,-.42,.10,-1.30,.10,1],[.60,-.42,.10,1.30,.10,1],[-.40,-.62,.42,-.74,.80,0],[.40,-.62,.42,.74,.80,0]].map(([x,y,z,fx,fz,wide],i)=>{
   const g=new T.BufferGeometry(),n=(SEG+1)*(RAD+1),idx=[];g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('normal',new T.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('uv',new T.BufferAttribute(Float32Array.from({length:n*2},(_,i)=>i%2?1-Math.floor((i>>1)/(RAD+1))/SEG:.5),2));for(let a=0;a<SEG;a++)for(let b=0;b<RAD;b++){const k=a*(RAD+1)+b;idx.push(k,k+1,k+RAD+1,k+1,k+RAD+2,k+RAD+1)}g.setIndex(idx);
   const tube=cast(new T.Mesh(g,brass)); tube.frustumCulled=false; const foot=cast(new T.Mesh(new T.SphereGeometry(.125,26,18),orange)), hip=new T.Mesh(new T.SphereGeometry(.10,20,14),chrome); hip.position.set(x,y,z).normalize().multiplyScalar(.985); body.add(hip); scene.add(tube,foot);
-  return{i,hip:V(x,y,z).normalize(),hip0:V(x,y,z).normalize(),ball:hip,out2:0,home:V(fx,0,fz),wide,g,tube,foot,at:V(fx,.1,fz),from:V(0,0,0),to:V(0,0,0),step:-1}});
+  return{i,hip:V(x,y,z).normalize(),hip0:V(x,y,z).normalize(),ball:hip,out2:0,home:V(fx,0,fz),wide,g,tube,foot,at:V(fx,.1,fz),from:V(0,0,0),to:V(0,0,0),hang:V(fx,.1,fz),in:0,step:-1}});   // hang: where the foot would be in the air; in: how far the leg is pulled into him
 const a_=V(0,0,0),b_=V(0,0,0),c_=V(0,0,0),t_=V(0,0,0),n_=V(0,0,0),m_=V(0,0,0),q_=V(0,0,0);
-function tube(l){const p=l.g.attributes.position.array,nn=l.g.attributes.normal.array;a_.copy(l.hip).applyMatrix4(body.matrixWorld);c_.copy(l.at);q_.copy(l.hip).transformDirection(body.matrixWorld);const far=a_.distanceTo(c_);b_.copy(a_).addScaledVector(q_,.24+.12*far+l.out2*.34);b_.lerp(m_.set(mix(a_.x,c_.x,.95),c_.y+.62*Math.min(1,far),mix(a_.z,c_.z,.95)),l.out2?.38:.72);
+function tube(l){const p=l.g.attributes.position.array,nn=l.g.attributes.normal.array;a_.copy(l.hip).applyMatrix4(body.matrixWorld);c_.copy(l.at);q_.copy(l.hip).transformDirection(body.matrixWorld);const far=a_.distanceTo(c_);b_.copy(a_).addScaledVector(q_,(.24+.12*far+l.out2*.34)*(1-l.in));b_.lerp(m_.set(mix(a_.x,c_.x,.95),c_.y+.62*Math.min(1,far),mix(a_.z,c_.z,.95)),l.out2?.38:.72);
   let k=0;for(let s=0;s<=SEG;s++){const u=s/SEG,v=1-u;q_.set(0,0,0).addScaledVector(a_,v*v).addScaledVector(b_,2*u*v).addScaledVector(c_,u*u);t_.set(0,0,0).addScaledVector(a_,-2*v).addScaledVector(b_,2*(v-u)).addScaledVector(c_,2*u).normalize();n_.set(0,0,1);if(Math.abs(t_.z)>.9)n_.set(1,0,0);n_.cross(t_).normalize();m_.crossVectors(t_,n_);const r=mix(.062,.045,u);for(let j=0;j<=RAD;j++){const w=j/RAD*Math.PI*2,x=Math.cos(w),y=Math.sin(w),i=k++*3;const X=n_.x*x+m_.x*y,Y=n_.y*x+m_.y*y,Z=n_.z*x+m_.z*y;nn[i]=X;nn[i+1]=Y;nn[i+2]=Z;p[i]=q_.x+X*r;p[i+1]=q_.y+Y*r;p[i+2]=q_.z+Z*r}}
   l.g.attributes.position.needsUpdate=l.g.attributes.normal.needsUpdate=true;l.foot.position.copy(l.at)}
 // ---------- hearts and z's
@@ -259,7 +259,7 @@ let outfit=[], fitting=0;
 /** where every part is now */
 function place(w,first){if(!w.moves&&!first)return;const d=w.data,tt=calm?1.3:clock;w.k.parts.forEach((q,i)=>{const p=q.p,m=p.M,o=i*16;let a=0,b=0,f=0;if(p.n>1){const x=(tt%p.round)/p.round*p.n;a=Math.floor(x)%p.n;b=(a+1)%p.n;f=x-Math.floor(x);a*=13;b*=13;if(Math.abs(m[a+3]-m[b+3])+Math.abs(m[a+7]-m[b+7])+Math.abs(m[a+11]-m[b+11])>.45)f=0}else if(!first&&p.foot<0)return;
     const v=n=>m[a+n]+(m[b+n]-m[a+n])*f,vis=clamp(v(12),0,1),z=p.how===1||p.how===3?1:vis;for(let r=0;r<3;r++){d[o+r*4]=v(r*4)*z;d[o+r*4+1]=v(r*4+1)*z;d[o+r*4+2]=v(r*4+2)*z;d[o+r*4+3]=v(r*4+3)+(r===0?q.off.x:r===1?q.off.y:q.off.z)}
-    if(p.foot>=0){const l=legs[p.foot],c=Math.cos(way.rotation.y),s=Math.sin(way.rotation.y);for(let n=0;n<4;n++){const x=d[o+n],y=d[o+4+n],zz=d[o+8+n];d[o+n]=c*x+s*zz+(n===3?l.at.x:0);d[o+4+n]=y+(n===3?l.at.y:0);d[o+8+n]=-s*x+c*zz+(n===3?l.at.z:0)}}
+    if(p.foot>=0){const l=legs[p.foot],c=Math.cos(way.rotation.y),s=Math.sin(way.rotation.y);for(let n=0;n<4;n++){const k=1-l.in,x=d[o+n]*k,y=d[o+4+n]*k,zz=d[o+8+n]*k;d[o+n]=c*x+s*zz+(n===3?l.at.x:0);d[o+4+n]=y+(n===3?l.at.y:0);d[o+8+n]=-s*x+c*zz+(n===3?l.at.z:0)}}
     d[o+12]=(p.how===1||p.how===3?vis:1)*p.clear;d[o+13]=p.bright});w.bones.needsUpdate=true}
 function move(){clockU.value=clock;for(const w of outfit)place(w)}
 /** puts a whole outfit on: fits it, and swaps it in the middle of a spin */
@@ -327,6 +327,8 @@ function idle(){const r=Math.random();
   else{begin('peek');S.next=rnd(5,8)}}
 /** a backflip in place; a hard flick: two at once */
 function flipOver(n){if(S.sign){away();return}if(S.flip)return;S.act=null;S.flip=1e-6;S.flips=n;feel('happy',1.5+n*.3);squeeze(-3.4)}
+/** where his foot is when the leg is pulled in: inside him, or in the end of a sleeve */
+const in_=V(0,0,0), inside=l=>in_.copy(l.hip).multiplyScalar(l.out2?.98:.82).applyMatrix4(body.matrixWorld);
 const TAU=Math.PI*2, legUp=()=>S.h>.25||S.flip>.13||S.liftNow>.05;
 function live(dt){
   S.t+=dt;clock+=dt;S.quiet+=dt;if(S.quiet>7&&S.quiet-dt<=7&&!shopping)document.body.classList.add('quiet');
@@ -349,7 +351,7 @@ function live(dt){
   else if(S.act==='nap'){low=soft(t/2.2)*.62+Math.sin(S.t*1.5)*.02;pitch+=soft(t/2)*.13;roll=soft(t/2)*.07;S.toX=S.toY=0;if(t>2.5&&(S.still-=dt)<0){S.still=1.6;puff(zT,.75,S.p.y+.55,.6,.30,.16,.42,2.6)}}
   if(S.act!=='spin'&&S.changes.length)for(const f of S.changes.splice(0))f();
   // in the air, without touching the ground: he sways a little
-  const up=(S.hover||S.act==='float')&&!asleep()?1:0;S.h+=(up-S.h)*ease(up?3.2:5,dt);if(up&&S.h<.05&&!S.lifted){S.lifted=1;squeeze(2.2)}if(!up&&S.lifted&&S.h<.10){S.lifted=0;squeeze(-2.6)}
+  const up=(S.hover||S.act==='float')&&!asleep()?1:0;S.h+=(up-S.h)*ease(up?3.2:5,dt);S.in=clamp((S.in||0)+(up&&S.h>.45?dt*2.6:-dt*4),0,1);if(up&&S.h<.05&&!S.lifted){S.lifted=1;squeeze(2.2)}if(!up&&S.lifted&&S.h<.10){S.lifted=0;squeeze(-2.6)}
   if(S.h>.01){roll+=Math.sin(S.t*.9)*.045*S.h;pitch+=Math.sin(S.t*.73+1)*.035*S.h;lift+=(.46+Math.sin(S.t*1.55)*.085)*S.h}
   // swiped around: on his own he keeps turning for a while, then he comes back to face you
   if(!touch||!touch.turns){S.spin+=S.spinV*dt;S.far+=Math.abs(S.spinV)*dt;S.spinV*=Math.exp(-1.5*dt);if(Math.abs(S.spinV)<2.4){if((S.stay-=dt)<0){const to=S.front+Math.round((S.spin-S.front+S.spinV*.35)/TAU)*TAU;S.spinV+=((to-S.spin)*16-S.spinV*7.2)*dt}else S.spinV*=Math.exp(-5*dt);if(S.far>19){S.far=0;feel('dizzy',2)}else if(Math.abs(S.spinV)<.3)S.far=0}}
@@ -363,14 +365,15 @@ function live(dt){
   him.position.set(x,S.p.y,0);const wide=1/Math.sqrt(S.sq);body.quaternion.copy(S.turn);him.scale.set(wide,S.sq,wide);him.position.y-=(1-S.sq)*.9*(1-S.h);him.updateMatrixWorld(true);
   dish.rotation.z=clamp(-S.spinV*.012+Math.sin(S.t*1.3)*.03-S.sqV*.02,-.3,.3);
   // his legs: he takes a step when a foot is too far from where it belongs; two at a time, crosswise. In the air they hang under him
-  const air=legUp(),busy=legs.filter(l=>l.step>=0),turning=S.spin+round,hurry=5.6+Math.abs(S.spinV)*1.6;for(const l of legs){
+  const air=legUp(),busy=legs.filter(l=>l.step>=0),turning=S.spin+round,hurry=5.6+Math.abs(S.spinV)*1.6;for(const l of legs){l.in=air?soft(S.in):0;
     if(!air){const far=S.low*.34;c_.copy(l.home);c_.x*=1+far*.5;c_.applyAxisAngle(Y_,turning);c_.y=.125;
       if(l.out<1){l.out=Math.min(1,l.out+dt*3.4);l.at.lerp(c_,ease(16,dt))}
       else if(l.step>=0){l.step=Math.min(1,l.step+dt*hurry);l.at.lerpVectors(l.from,c_,soft(l.step));l.at.y=.125+Math.sin(l.step*Math.PI)*.2;if(l.step>=1)l.step=-1}
       else{const d=Math.hypot(c_.x-l.at.x,c_.z-l.at.z);if(d>.20&&(!busy.length||busy.every(o=>(o.i===0||o.i===3)===(l.i===0||l.i===3)))){l.step=0;l.from.copy(l.at);busy.push(l)}else if(l.at.y>.126)l.at.y=mix(l.at.y,.125,ease(20,dt))}
-    }else{const hang=S.h>.25?1:0,tuck=S.flip>.13?1:0;a_.set(l.home.x*(.74-.10*tuck),-1.20+.14*tuck-.05*hang+Math.sin(S.t*1.9+l.i*1.6)*.035*hang,l.home.z*(tuck?.95:.78)+(tuck?.12:0));flip.localToWorld(a_);l.at.lerp(a_,ease(S.flip||S.act==='spin'||Math.abs(S.spinV)>3?60:16,dt));l.step=-1;l.out=0}
-    if(l.i===3&&S.sign&&S.sign.up>0){a_.set(...HAND).applyAxisAngle(Y_,0);way.localToWorld(a_);if(!S.sign.from)S.sign.from=l.at.clone();l.at.lerpVectors(S.sign.t<HOLD?S.sign.from:c_.copy(l.home).applyAxisAngle(Y_,turning).setY(air?him.position.y-1.2:.125),a_,S.sign.up);l.step=-1;l.out=0}
-    tube(l)}
+    }else{const hang=S.h>.25?1:0,tuck=S.flip>.13?1:0;a_.set(l.home.x*(.74-.10*tuck),-1.20+.14*tuck-.05*hang+Math.sin(S.t*1.9+l.i*1.6)*.035*hang,l.home.z*(tuck?.95:.78)+(tuck?.12:0));flip.localToWorld(a_);l.hang.lerp(a_,ease(S.flip||S.act==='spin'||Math.abs(S.spinV)>3?60:16,dt));l.at.lerpVectors(l.hang,inside(l),l.in);l.step=-1;l.out=0}
+    if(!air)l.hang.copy(l.at);
+    if(l.i===3&&S.sign&&S.sign.up>0){a_.set(...HAND).applyAxisAngle(Y_,0);way.localToWorld(a_);if(!S.sign.from)S.sign.from=l.at.clone();l.at.lerpVectors(S.sign.t<HOLD?S.sign.from:l.in>.5?inside(l):c_.copy(l.home).applyAxisAngle(Y_,turning).setY(air?him.position.y-1.2:.125),a_,S.sign.up);l.step=-1;l.out=0;l.in*=1-soft(S.sign.up*2)}
+    l.tube.visible=l.in<.98;l.foot.visible=l.in<.98||!!l.out2;l.foot.scale.setScalar(1-l.in*(l.out2?.33:.45));tube(l)}
   for(let i=bits.length-1;i>=0;i--){const b=bits[i];b.t+=dt;const u=b.t/b.life;b.s.position.x+=(b.vx+Math.sin(b.t*3+b.w)*.14)*dt;b.s.position.y+=b.vy*dt;const s=b.size*soft(u*5)*(.8+.3*u);b.s.scale.set(s,s,1);b.s.material.opacity=clamp((1-u)*2.4,0,1);if(u>=1){scene.remove(b.s);b.s.material.dispose();bits.splice(i,1)}}
   for(let i=0;i<3;i++){const r=rings[i],u=(S.t*1.1+i/3)%1,w=.50-.26*u;r.visible=S.h>.02&&!S.flip;if(r.visible){r.scale.set(w,w,w);r.position.set(him.position.x,him.position.y-1.10-.52*u,0);r.material.opacity=S.h*(1-u)*Math.min(1,u*6)*.8}}
   pool.scale.setScalar(1+Math.sin(S.t*.4)*.03);motes.t.value=S.t;

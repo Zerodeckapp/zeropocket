@@ -168,7 +168,7 @@ function show(){const k=wornNow;if(!k||!k.s.torn||calm){gl.render(scene,cam);ret
   gl.shadowMap.autoUpdate=auto;gl.setScissorTest(false);cam.setViewOffset(w,h,ox,oy,w,h)}
 // ---------- what he wears: hats and everything else, packed by the app (tests/cases/buddyitems.cs). Every item is one shape for each material; where its parts are comes from a small table (bones)
 const SLOTS=['hat','face','neck','back','aura'], look={hat:'',face:'',neck:'',back:'',aura:''}, kitG=new T.Group(), freeG=new T.Group(), feetG=new T.Group(); body.add(kitG); way.add(freeG); scene.add(feetG);
-const big={side:1.95,top:3.2,toSide:1.95,toTop:3.2};
+const SIGN=1.02, big={base:3.2,side:1.95,top:3.2,toSide:1.95,toTop:3.2};
 const BONES=`attribute float bone; attribute vec4 tint; uniform sampler2D uBones; varying vec4 vTint; varying vec3 vO2; varying vec2 vBo; vec4 b0,b1,b2,b3;
 void bones(){int b=int(bone+.5);b0=texelFetch(uBones,ivec2(0,b),0);b1=texelFetch(uBones,ivec2(1,b),0);b2=texelFetch(uBones,ivec2(2,b),0);b3=texelFetch(uBones,ivec2(3,b),0);vTint=tint;vO2=position;vBo=b3.xy;}
 vec3 placed(vec3 p){return vec3(dot(b0.xyz,p)+b0.w,dot(b1.xyz,p)+b1.w,dot(b2.xyz,p)+b2.w);}
@@ -261,7 +261,7 @@ function place(w,first){if(!w.moves&&!first)return;const d=w.data,tt=calm?1.3:cl
 function move(){clockU.value=clock;for(const w of outfit)place(w)}
 /** puts a whole outfit on: fits it, and swaps it in the middle of a spin */
 async function dressUp(c,quick){const mine=++fitting,all=await fitted({...c});if(mine!==fitting)return false;const change=()=>{if(mine!==fitting)return;for(const w of outfit)drop(w);outfit=all.map(make);for(const w of outfit)place(w,true);
-    dish.visible=!c.hat;big.toSide=clamp(Math.max(1.95,...all.filter(k=>k.slot!=='aura').map(k=>k.side*.97+.06),c.aura?2.12:0),1.95,2.5);big.toTop=Math.max(3.2,...all.filter(k=>k.slot!=='aura').map(k=>k.top+STAND));
+    dish.visible=!c.hat;big.toSide=clamp(Math.max(1.95,...all.filter(k=>k.slot!=='aura').map(k=>k.side*.97+.06),c.aura?2.12:0),1.95,2.5);big.base=Math.max(3.2,...all.filter(k=>k.slot!=='aura').map(k=>k.top+STAND));big.toTop=big.base+(S.sign?SIGN:0);
     // his legs come out where there's room for them
     const holes=all.find(k=>k.j.holes),from=holes||all.find(k=>k.slot==='back'&&k.j.hip)||all.find(k=>k.slot==='neck'&&k.j.hip)||all.find(k=>k.j.hip),USUAL=[[-.64,-.42,-.56],[.64,-.42,-.56],[-.44,-.57,.64],[.44,-.57,.64]];for(const l of legs){l.hip.copy(l.hip0);l.out2=0;if(from){const h=from.j.hip[l.i],u=USUAL[l.i];if(holes||Math.hypot(h[0]-u[0],h[1]-u[1],h[2]-u[2])>.06)l.hip.set(...h).normalize()}if(holes)l.out2=1;l.ball.visible=!holes;l.ball.position.copy(l.hip).multiplyScalar(.985)}};
   if(quick)change();else swap(change);return true}
@@ -295,6 +295,25 @@ function drawFace(m,shut){const key=m+(shut?'-':'');let t=faces.get(key);if(t)re
   const x=lx,y=14+ly*5;if(m==='happy')curve(x-9,y-2,x,y+15,x+9,y-2,0);else if(m==='sleep')oval(x,y+4,3.5,3);else if(m==='oh')oval(x,y+4,5,6);else if(m==='dizzy')curve(x-8,y+7,x,y+1,x+8,y+7,4.5);else curve(x-9,y,x,y+8,x+9,y,4.5);
   t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=4;faces.set(key,t);gl.initTexture(t);return t}
 for(const m of ['open','oh','happy','dizzy','sleep']){drawFace(m);if(m==='open'||m==='oh')drawFace(m,true)}   // all at the start, so that nothing waits for them later
+// ---------- a sign he holds up with one of his front legs, with a name on it: somebody wrote to you
+const signG=new T.Group(), signs=[], HOLD=9; signG.visible=false; way.add(signG);
+const card={board:null,text:null,stick:null,c:document.createElement('canvas')}; card.c.width=1024;card.c.height=300;card.t=new T.CanvasTexture(card.c);card.t.encoding=T.sRGBEncoding;card.t.anisotropy=8;
+{const wood=new T.MeshPhysicalMaterial({color:lin('#a8743f'),roughness:.6,clearcoat:.25,envMap:scene.plain,envMapIntensity:.5}),paper=new T.MeshPhysicalMaterial({color:lin('#f3ecdd'),roughness:.55,clearcoat:.2,envMap:scene.plain,envMapIntensity:.55});card.stick=cast(new T.Mesh(new T.CylinderGeometry(.036,.042,1,14),wood));card.board=cast(new T.Mesh(new T.BufferGeometry(),paper));
+  card.text=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:card.t,transparent:true,depthWrite:false,toneMapped:false}));card.text.renderOrder=1;card.hang=new T.Group();card.hang.add(card.board,card.text);signG.add(card.stick,card.hang)}
+/** writes the name on it: the board is as wide as the name needs */
+function letter(name){const g=card.c.getContext('2d'),F='system-ui,-apple-system,"Segoe UI",sans-serif',most=730;g.clearRect(0,0,1024,300);let px=132,say=name;g.textBaseline='middle';const font=()=>g.font=`700 ${px}px ${F}`;font();while(px>78&&g.measureText(say).width>most){px-=4;font()}while([...say].length>1&&g.measureText(say).width>most)say=[...say.replace(/\u2026$/,'')].slice(0,-1).join('').trimEnd()+'\u2026';
+  const w=g.measureText(say).width,all=150+38+w,x=512-all/2;g.fillStyle='#1f8f83';g.beginPath();g.ellipse(x+75,142,75,62,0,0,7);g.fill();g.beginPath();g.moveTo(x+22,172);g.quadraticCurveTo(x+22,214,x-2,224);g.quadraticCurveTo(x+50,226,x+78,196);g.fill();g.fillStyle='#f3ecdd';for(const d of [-32,0,32]){g.beginPath();g.arc(x+75+d,142,10.5,0,7);g.fill()}g.fillStyle='#1b2b2e';g.fillText(say,x+188,154);card.t.needsUpdate=true;
+  const W=Math.max(1.5,(all+120)/1024*2.9),H=.80,r=.17,s=new T.Shape(),a=W/2,b=H/2;s.moveTo(-a+r,-b);s.lineTo(a-r,-b);s.quadraticCurveTo(a,-b,a,-b+r);s.lineTo(a,b-r);s.quadraticCurveTo(a,b,a-r,b);s.lineTo(-a+r,b);s.quadraticCurveTo(-a,b,-a,b-r);s.lineTo(-a,-b+r);s.quadraticCurveTo(-a,-b,-a+r,-b);card.board.geometry.dispose();card.board.geometry=new T.ExtrudeGeometry(s,{depth:.05,bevelEnabled:true,bevelSize:.022,bevelThickness:.022,bevelSegments:4,curveSegments:10});card.text.scale.set(2.9,2.9*300/1024,1);card.text.position.set(0,0,.076);card.w=W}
+const HAND=[1.16,-.12,1.06];
+/** somebody wrote: he takes one after the other; the same name again only keeps the sign up longer */
+function wrote(name){name=String(name||'').replace(/\s+/g,' ').trim().slice(0,60)||'New text';if(S.sign&&S.sign.name===name&&S.sign.t<HOLD){S.sign.t=Math.min(S.sign.t,1);squeeze(-2.6);feel('happy',1.6);return}if(!signs.includes(name)&&signs.length<8)signs.push(name)}
+const away=()=>{if(S.sign&&S.sign.t<HOLD)S.sign.t=HOLD};
+function holds(dt){if(!S.sign){if(!signs.length||shopping||S.flip||S.act==='spin'||touch)return;const quiet=document.body.classList.contains('quiet');wake();if(quiet)document.body.classList.add('quiet');S.sign={name:signs.shift(),t:0};S.act=null;S.stay=0;letter(S.sign.name);big.toTop=big.base+SIGN;feel('oh',.55);squeeze(-3.4)}
+  const q=S.sign,was=q.t;q.t+=dt;S.quiet=Math.min(S.quiet,20);S.next=Math.max(S.next,1.5);const t=q.t;if(was<.5&&t>=.5){feel('happy',3);squeeze(3)}if(t>1.2&&t<HOLD){S.toX=Math.sin(t*.7)*.25;S.toY=-.35;S.lookIn=1}
+  if(t>HOLD+.45){S.sign=null;signG.visible=false;q.up=0;legs[3].out=0;big.toTop=big.base;return}
+  const u=clamp((t-.22)/.5,0,1),s=t<HOLD?(calm?u:1+2.2*Math.pow(u-1,3)+1.2*Math.pow(u-1,2)):1-soft((t-HOLD)/.4);q.up=t<HOLD?soft((t-.05)/.4):1-soft((t-HOLD-.1)/.35);signG.visible=s>.01;
+  const low=big.base-STAND+.16,L=low-HAND[1]+.34,wave=calm?0:Math.sin(t*5.2)*.05*Math.exp(-Math.max(0,t-.6)*.9)+Math.sin(t*1.3)*.012;signG.position.set(...HAND);signG.scale.setScalar(Math.max(.001,s));signG.rotation.set(0,0,wave);
+  const x1=Math.min(-.30,card.w/2-HAND[0]-.16);card.stick.position.set(x1*.5,L/2-.12,-.06);card.stick.scale.y=Math.hypot(L,x1);card.stick.rotation.z=Math.atan2(-x1,L);card.hang.position.set(-HAND[0],low-HAND[1]+.40,0);card.hang.rotation.x=-.03}
 // ---------- what he does by himself
 let shown=-9999; const wake=()=>{if(document.body.classList.contains('quiet'))shown=performance.now();document.body.classList.remove('quiet','nap');if(asleep()){S.act=null;for(const b of bits)b.t=Math.max(b.t,b.life*.8);feel('oh',.7);squeeze(2.2);S.next=2.5}S.quiet=0}, begin=(a)=>{S.act=a;S.actT=0;S.hop=0};
 const late=()=>{const h=new Date().getHours();return h>=22||h<7};
@@ -303,7 +322,7 @@ function idle(){const r=Math.random();
   if(r<.20){begin('dance');S.next=rnd(6,11)} else if(r<.30&&!calm){begin('spin');S.next=rnd(6,11)} else if(r<.42){begin(S.hover?'tilt':'hop');S.next=rnd(5,9)} else if(r<.58){begin('tilt');S.next=rnd(5,8)} else if(r<.72){begin('float');S.next=rnd(5,9)} else if(r<.76&&!calm){flipOver(1);S.next=rnd(6,10)}
   else{begin('peek');S.next=rnd(5,8)}}
 /** a backflip in place; a hard flick: two at once */
-function flipOver(n){if(S.flip)return;S.act=null;S.flip=1e-6;S.flips=n;feel('happy',1.5+n*.3);squeeze(-3.4)}
+function flipOver(n){if(S.sign){away();return}if(S.flip)return;S.act=null;S.flip=1e-6;S.flips=n;feel('happy',1.5+n*.3);squeeze(-3.4)}
 const TAU=Math.PI*2, legUp=()=>S.h>.25||S.flip>.13||S.liftNow>.05;
 function live(dt){
   S.t+=dt;clock+=dt;S.quiet+=dt;if(S.quiet>7&&S.quiet-dt<=7&&!shopping)document.body.classList.add('quiet');
@@ -316,7 +335,7 @@ function live(dt){
   const n=Math.max(1,Math.ceil(dt/.006));for(let i=0;i<n;i++){const h=dt/n;S.sqV+=(-210*(S.sq-1)-13*S.sqV)*h;S.sq=clamp(S.sq+S.sqV*h,.62,1.32)}
   let yaw=S.lookX*.30,pitch=S.lookY*.14+S.nod,roll=0,lift=0,x=0,low=0,round=0;
   if(!S.act&&!S.flip&&!touch&&(S.next-=dt)<0)idle();   // first, so that what he starts begins at 0
-  S.actT+=dt;const t=S.actT;
+  holds(dt);S.actT+=dt;const t=S.actT;
   if(S.act==='dance'){if(t<.1)feel('happy',3.4);const k=soft(t/.3)*soft((3.6-t)/.4);roll=Math.sin(t*7.4)*.24*k;yaw+=Math.sin(t*3.7)*.45*k;lift=Math.abs(Math.sin(t*7.4))*.20*k;x=Math.sin(t*7.4)*.12*k;if(t>3.6)S.act=null}
   else if(S.act==='spin'){if(t<.1)feel('happy',1.5);round=soft((t-.25)/.85)*TAU;if(t>.66&&S.changes.length)for(const f of S.changes.splice(0))f();low=soft(t/.22)*(1-soft((t-.25)/.2))*.28;lift=Math.sin(clamp((t-.28)/.8,0,1)*Math.PI)*.55;if(t>1.05&&!S.hop){S.hop=1;if(!S.hover)squeeze(-3.2)}if(t>1.5){S.act=null;S.hop=0;S.next=rnd(3,6)}}
   else if(S.act==='hop'){const one=.62,i=Math.floor(t/one),u=(t%one)/one;if(t<.05)feel('happy',1.9);if(i<3){lift=Math.sin(clamp((u-.15)/.85,0,1)*Math.PI)*.5;low=u<.15?.12:0;if(i!==S.hop){S.hop=i;squeeze(-2.4)}}else{squeeze(-2.4);S.act=null;S.hop=0}}
@@ -346,6 +365,7 @@ function live(dt){
       else if(l.step>=0){l.step=Math.min(1,l.step+dt*hurry);l.at.lerpVectors(l.from,c_,soft(l.step));l.at.y=.125+Math.sin(l.step*Math.PI)*.2;if(l.step>=1)l.step=-1}
       else{const d=Math.hypot(c_.x-l.at.x,c_.z-l.at.z);if(d>.20&&(!busy.length||busy.every(o=>(o.i===0||o.i===3)===(l.i===0||l.i===3)))){l.step=0;l.from.copy(l.at);busy.push(l)}else if(l.at.y>.126)l.at.y=mix(l.at.y,.125,ease(20,dt))}
     }else{const hang=S.h>.25?1:0,tuck=S.flip>.13?1:0;a_.set(l.home.x*(.74-.10*tuck),-1.20+.14*tuck-.05*hang+Math.sin(S.t*1.9+l.i*1.6)*.035*hang,l.home.z*(tuck?.95:.78)+(tuck?.12:0));flip.localToWorld(a_);l.at.lerp(a_,ease(S.flip||S.act==='spin'||Math.abs(S.spinV)>3?60:16,dt));l.step=-1;l.out=0}
+    if(l.i===3&&S.sign&&S.sign.up>0){a_.set(...HAND).applyAxisAngle(Y_,0);way.localToWorld(a_);if(!S.sign.from)S.sign.from=l.at.clone();l.at.lerpVectors(S.sign.t<HOLD?S.sign.from:c_.copy(l.home).applyAxisAngle(Y_,turning).setY(air?him.position.y-1.2:.125),a_,S.sign.up);l.step=-1;l.out=0}
     tube(l)}
   for(let i=bits.length-1;i>=0;i--){const b=bits[i];b.t+=dt;const u=b.t/b.life;b.s.position.x+=(b.vx+Math.sin(b.t*3+b.w)*.14)*dt;b.s.position.y+=b.vy*dt;const s=b.size*soft(u*5)*(.8+.3*u);b.s.scale.set(s,s,1);b.s.material.opacity=clamp((1-u)*2.4,0,1);if(u>=1){scene.remove(b.s);b.s.material.dispose();bits.splice(i,1)}}
   for(let i=0;i<3;i++){const r=rings[i],u=(S.t*1.1+i/3)%1,w=.50-.26*u;r.visible=S.h>.02&&!S.flip;if(r.visible){r.scale.set(w,w,w);r.position.set(him.position.x,him.position.y-1.10-.52*u,0);r.material.opacity=S.h*(1-u)*Math.min(1,u*6)*.8}}
@@ -368,7 +388,8 @@ canvas.addEventListener('pointermove',e=>{if(!touch||e.pointerId!==touch.id)retu
 const up=e=>{if(!touch||e.pointerId!==touch.id)return;const t=touch,[vx,vy]=speed();touch=null;S.nod=0;S.next=Math.max(S.next,2.5);
   if(t.turns){const v=vx*1000*(t.k||.012);if(Math.abs(v)>2.2){S.spinV=clamp(v*1.15,-26,26);S.stay=0;if(Math.abs(S.spinV)>9)feel('oh',.8)}else{S.spinV=0;S.stay=Math.abs(Math.sin((S.spin-S.front)/2))>.25?4:0}return}
   if(t.lifts){const dy=t.y-t.y0;if(vy<-.45&&dy<-30&&!calm)flipOver(vy<-2.3?2:1);else if(vy>.45&&dy>30){if(S.hover)hover(false);else{squeeze(-5);feel('oh',.5)}}return}
-  if(t.way<14&&performance.now()-t.t<420&&t.on&&!t.was&&!S.flip){if(S.act!=='spin')S.act=null;S.pokes=(clock-(S.pokeAt||-9)<.9?(S.pokes||0)+1:1);S.pokeAt=clock;squeeze(-4.2);if(S.pokes>=3){S.pokes=0;begin(calm?'dance':'spin')}else{feel(S.pokes===1?'oh':'happy',S.pokes===1?.5:1.4);if(S.pokes===2)puff(heartT,.8,S.p.y+.7,.6,.36)}}};
+  if(t.way<14&&performance.now()-t.t<420&&t.on&&!t.was&&!S.flip&&S.sign)away();
+  else if(t.way<14&&performance.now()-t.t<420&&t.on&&!t.was&&!S.flip){if(S.act!=='spin')S.act=null;S.pokes=(clock-(S.pokeAt||-9)<.9?(S.pokes||0)+1:1);S.pokeAt=clock;squeeze(-4.2);if(S.pokes>=3){S.pokes=0;begin(calm?'dance':'spin')}else{feel(S.pokes===1?'oh':'happy',S.pokes===1?.5:1.4);if(S.pokes===2)puff(heartT,.8,S.p.y+.7,.6,.36)}}};
 /** stands or hovers, until the next time */
 function hover(on){S.hover=on;const b=$('up');b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Land':'Hover');S.act=null;S.quiet=0;save();feel('happy',1)}
 canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);for(const k of ['contextmenu','gesturestart','dblclick'])addEventListener(k,e=>e.preventDefault(),{passive:false});canvas.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
@@ -384,7 +405,7 @@ function pace(ms){if(ms<=0||ms>250||asleep()){run.n=run.ms=run.fn=run.fms=0;retu
   if(run.was){if(avg>run.was*.9){resharp(2);run.tries=9}run.was=0}else if(avg>19&&run.tries<1&&clock>4){run.tries++;run.was=avg;resharp(1.5)}}
 let last=performance.now(),odd=0;function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);if(asleep()&&S.actT>4&&(odd^=1))return;pace(now-last);last=now;if(dt<=0)return;const to=shopping?1:0,far=Math.abs(big.toSide-big.side)+Math.abs(big.toTop-big.top);if(hole!==to||far>.004){hole=calm?to:clamp(hole+Math.sign(to-hole)*dt*2.6,0,1);const e=ease(5,dt);big.side+=(big.toSide-big.side)*e;big.top+=(big.toTop-big.top)*e;fit()}live(dt);show()}
 document.addEventListener('visibilitychange',()=>{last=performance.now()});for(const l of legs)l.out=1;feel('happy',1.6);S.p.y=STAND;requestAnimationFrame(frame);
-window.zero={S,unlock:w=>unlock(w),run,T,scene,bare(){pool.visible=floor.visible=false},look,LIST,big,get worn(){return outfit.map(w=>w.id)},placeAt,wearIt,hover,flipOver,cam,fit,gl,him,kitG,freeG,get sharp(){return sharp},begin,feel,put,get list(){return list},sim:live,live:(s)=>{for(let i=0;i<s*60;i++)live(1/60);show()}};
+window.zero={S,wrote,signs,line:()=>line,unlock:w=>unlock(w),run,T,scene,bare(){pool.visible=floor.visible=false},look,LIST,big,get worn(){return outfit.map(w=>w.id)},placeAt,wearIt,hover,flipOver,cam,fit,gl,him,kitG,freeG,get sharp(){return sharp},begin,feel,put,get list(){return list},sim:live,live:(s)=>{for(let i=0;i<s*60;i++)live(1/60);show()}};
 // ---------- the closet
 let shopping=false,wish='',tab='skin'; const TONE={Common:'#a9b4b4',Uncommon:'#63d68b',Rare:'#4fa8ff',Epic:'#b07cff',Legendary:'#ffb938',Unobtainable:'#ff4655'}, TABS=[['skin','Skins'],['hat','Hats'],['face','Faces'],['neck','Outfits'],['back','Backs'],['aura','Auras'],['place','Places']];
 const keep={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}}, save=()=>keep.set('zero.look',JSON.stringify({...look,place:spot,hover:S.hover}));
@@ -402,7 +423,7 @@ async function wearIt(slot,id,quick){const was={...look};look[slot]=id;mark();co
 const LOCK='<svg viewBox="0 0 24 24"><rect x="5.5" y="10.5" width="13" height="9" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
 async function unlock(word){const b=new Uint8Array(await(await fetch('extra.bin')).arrayBuffer()),E=crypto.subtle,k=await E.importKey('raw',new TextEncoder().encode(word.toUpperCase().replace(/[^A-Z0-9]/g,'')),'PBKDF2',false,['deriveKey']).then(w=>E.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b.slice(0,16),iterations:600000},w,{name:'AES-GCM',length:256},false,['decrypt'])),
     d=await E.decrypt({name:'AES-GCM',iv:b.slice(16,28)},k,b.slice(28)),n=new DataView(d).getUint32(0,true),at=4+n,url=([o,l,t])=>URL.createObjectURL(new Blob([new Uint8Array(d,at+o,l)],{type:t||''}));
-  for(const e of JSON.parse(new TextDecoder().decode(new Uint8Array(d,4,n)))){if(LIST.has(e.id))continue;e.urls=e.files.map(url);e.pic=e.pic&&url(e.pic);LIST.set(e.id,e)}keep.set('zero.code',word)}
+  for(const e of JSON.parse(new TextDecoder().decode(new Uint8Array(d,4,n)))){if(e.to){line.to=e.to;listen();continue}if(LIST.has(e.id))continue;e.urls=e.files.map(url);e.pic=e.pic&&url(e.pic);LIST.set(e.id,e)}keep.set('zero.code',word)}
 $('code').onsubmit=async e=>{e.preventDefault();const f=$('code');try{await unlock($('word').value)}catch{f.classList.remove('no');void f.offsetWidth;f.classList.add('no');return}$('word').value='';$('word').blur();f.hidden=true;fill()};
 const TILE='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M6.4 17.6 17.6 6.4"/></svg>';
 /** the tiles of one shelf */
@@ -426,6 +447,13 @@ let tapX=0,tapY=0;canvas.addEventListener('pointerdown',e=>{tapX=e.clientX;tapY=
 (async()=>{let was={};try{was=JSON.parse(keep.get('zero.look'))||{}}catch{}if(was.place&&was.place!=='dark')placeAt(was.place);if(was.hover){S.hover=true;$('up').setAttribute('aria-pressed',true);$('up').setAttribute('aria-label','Land')}
   const [skins,things]=await Promise.all([fetch('skins.json').then(r=>r.json()),fetch('items.json').then(r=>r.json()),bitmap('bits.webp').then(b=>atlas=b)]);list=skins;for(const e of things)LIST.set(e.id,e);wish='zero';mark();const code=keep.get('zero.code');if(code)await unlock(code).catch(()=>{});
   const skin=keep.get('zero.skin');if(skin&&skin!=='zero')put(skin,true);for(const s of SLOTS)look[s]=LIST.has(was[s])&&LIST.get(was[s]).slot===s?was[s]:'';if(SLOTS.some(s=>look[s]))dressUp(look,true).catch(()=>{})})().catch(()=>{$('open').hidden=true});
+// ---------- who wrote to you: an automation on the phone that gets the texts sends the name (never the text) through ntfy.sh, and only who has the code knows where to listen
+const line={to:'',es:null,heard:0,next:0,wait:4,ids:[]};
+function hush(){if(line.es){line.es.close();line.es=null}}
+function listen(){if(!line.to||line.es||document.visibilityState!=='visible')return;const es=line.es=new EventSource(`https://ntfy.sh/${line.to}/sse`),alive=()=>{line.heard=performance.now();line.wait=4};line.heard=performance.now();es.addEventListener('open',alive);es.addEventListener('keepalive',alive);
+  es.onmessage=e=>{alive();try{const m=JSON.parse(e.data);if(m.event!=='message'||line.ids.includes(m.id))return;line.ids=[...line.ids.slice(-20),m.id];let who=m.message;try{const j=JSON.parse(who);who=j&&typeof j==='object'?[j.from].flat()[0]:String(j)}catch{}wrote(typeof who==='object'?'':who)}catch{}};
+  es.onerror=()=>{if(line.es!==es)return;hush();line.next=performance.now()+line.wait*1000;line.wait=Math.min(60,line.wait*2)}}
+setInterval(()=>{const n=performance.now();if(line.es&&n-line.heard>110000)hush();if(!line.es&&n>line.next)listen()},3000);addEventListener('online',()=>{hush();listen()});document.addEventListener('visibilitychange',()=>{hush();listen()});
 // ---------- as an app: it stays awake, and after the first time it needs no internet
 let lock=null;const awake=async()=>{try{if(!lock&&document.visibilityState==='visible'){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}}catch{}};awake();addEventListener('pointerup',awake);document.addEventListener('visibilitychange',awake);
 if('serviceWorker' in navigator&&self===top)navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(r=>setTimeout(()=>r.active.postMessage('rest'),15000)).catch(()=>{});

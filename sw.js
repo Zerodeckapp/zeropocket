@@ -1,6 +1,6 @@
 // Keeps everything of his on the phone, so he opens without internet. The page itself is asked for anew each time it's there; what's in "skins" and "items" only when VERSION changes. The lists and the small pictures (SHELL) come anew whenever this file changes: raise BUILD for that.
-const BUILD = 2, PLACES = ['sky', 'lake', 'forest', 'beach', 'wreck', 'cave', 'nebula', 'hideout', 'palace', 'cliff', 'arcade', 'lounge', 'tavern'];
-const VERSION = 'zeropocket-1', THREE = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', SHELL = ['./', 'skins.json', 'pics.webp', 'bits.webp', 'zero.webmanifest', 'icon-180.png', 'icon-192.png', 'items.json', 'items.webp', ...PLACES.flatMap(p => ['tall', 'wide', 'small'].map(s => `places/${p}-${s}.webp`)), THREE];
+const BUILD = 3, PLACES = ['sky', 'lake', 'forest', 'beach', 'wreck', 'cave', 'nebula', 'hideout', 'palace', 'cliff', 'arcade', 'lounge', 'tavern'];
+const VERSION = 'zeropocket-1', THREE = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', SHELL = ['./', 'skins.json', 'pics.webp', 'bits.webp', 'zero.webmanifest', 'icon-180.png', 'icon-192.png', 'items.json', 'items.webp', 'extra.bin', ...PLACES.flatMap(p => ['tall', 'wide', 'small'].map(s => `places/${p}-${s}.webp`)), THREE];
 addEventListener('install', e => { skipWaiting(); e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL))) });
 // the skins and his clothes come after that, one by one, so that they're all there later
 async function rest() {
